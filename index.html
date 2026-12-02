@@ -603,9 +603,13 @@
     <section class="stage-card">
       <div class="stage-header">
         <span class="stage-title" id="stageTitle">动画演示舞台</span>
-        <span class="stage-hint" id="stageHint">跟着动画一步步看懂</span>
+        <div style="display:flex;align-items:center;gap:10px;">
+          <button id="toggleOrigImgBtn" onclick="toggleOriginalPhoto()" style="display:none;border:1px solid #93c5fd;background:#eff6ff;color:#1d4ed8;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700;cursor:pointer;">🖼️ 对比原题照片</button>
+          <span class="stage-hint" id="stageHint">跟着动画一步步看懂</span>
+        </div>
       </div>
       <div class="stage-body">
+        <img id="origPhotoView" style="display:none;max-width:100%;max-height:480px;border-radius:12px;border:1.5px solid #cbd5e1;object-fit:contain;" alt="原题照片对照" />
         <svg id="scene" viewBox="0 0 760 490" xmlns="http://www.w3.org/2000/svg"></svg>
         <div class="plan-switcher" id="planSwitcher" style="display:none;"></div>
       </div>
@@ -628,9 +632,9 @@
   </footer>
 </div>
 
-<script src="problems.js?v=8"></script>
-<script src="diy-generator.js?v=8"></script>
-<script src="share-export.js?v=8"></script>
+<script src="problems.js?v=9"></script>
+<script src="diy-generator.js?v=9"></script>
+<script src="share-export.js?v=9"></script>
 <script>
 const PROBLEMS = window.MATH_PROBLEMS || [];
 let activeCategory = '全部';
@@ -709,11 +713,33 @@ function toggleMobileSidebar(open) {
   mask.classList.toggle('open', open);
 }
 
+let showingOrigPhoto = false;
+function toggleOriginalPhoto(forceState) {
+  const prob = PROBLEMS[currentProblemIndex];
+  const imgEl = document.getElementById('origPhotoView');
+  const svgEl = document.getElementById('scene');
+  const btn = document.getElementById('toggleOrigImgBtn');
+  if (!prob || !prob.originalImage) {
+    showingOrigPhoto = false;
+    imgEl.style.display = 'none';
+    svgEl.style.display = 'block';
+    btn.style.display = 'none';
+    return;
+  }
+  showingOrigPhoto = typeof forceState === 'boolean' ? forceState : !showingOrigPhoto;
+  btn.style.display = 'inline-block';
+  imgEl.src = prob.originalImage;
+  imgEl.style.display = showingOrigPhoto ? 'block' : 'none';
+  svgEl.style.display = showingOrigPhoto ? 'none' : 'block';
+  btn.textContent = showingOrigPhoto ? '🎬 返回动画演示' : '🖼️ 对比原题照片';
+}
+
 function selectProblem(idx) {
   currentProblemIndex = idx;
   currentStep = 0;
   currentMode = null;
   currentLabValue = null;
+  showingOrigPhoto = false;
   toggleMobileSidebar(false);
   renderSidebar();
   renderCurrentStep(true);
@@ -773,6 +799,7 @@ function renderCurrentStep(animate) {
   // Stage header
   document.getElementById('stageTitle').textContent = step.stageTitle;
   document.getElementById('stageHint').textContent = step.stageHint;
+  toggleOriginalPhoto(false);
 
   // Plan Switcher
   const swEl = document.getElementById('planSwitcher');

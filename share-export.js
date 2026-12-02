@@ -311,7 +311,9 @@ go(0);
     btnLink.onclick = async () => {
       try {
         setShareMsg('info', '正在生成专属链接...');
-        const token = await compressJsonToHash(raw);
+        const lightObj = { ...raw };
+        delete lightObj.originalImage;
+        const token = await compressJsonToHash(lightObj);
         const base = window.location.origin + window.location.pathname;
         const url = `${base}#share=${token}`;
         const copied = await copyTextReliable(url);

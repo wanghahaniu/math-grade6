@@ -43,9 +43,9 @@
   ]
 }
 要求：
-1. 必须先核对数学计算 100% 准确无误，再生成 4~5 个由浅入深的步骤，最后一步必须包含验算和口诀总结。
-2. SVG 图形要大而清晰、文字不重叠不超出 760x490 边框、字号至少 14~22px。
-3. 【极其重要】严禁在任何字段（包括 formulas、talk、problemHtml、svg）里使用 LaTeX 代码！绝对不要输出 \\frac、\\times、\\div、\\pi、\\text、\\triangle、^2、S_{...} 或 $ 符号！请全部使用小学生能直接看懂的普通中文和数学符号：乘号用 ×、除号用 ÷、圆周率用 π、平方用 ²、立方用 ³、角度用 °、分数直接写 1/4 或 3/4、三角形写 △ADC、面积直接写“扇形面积”“半叶面积”。
+1. 【数学 100% 精准】必须先在草稿中逐步严格推导并验算最终答案（特别注意几何题中每个圆/扇形的“圆心到底是哪个点、半径到底是多少”、重叠区域怎么拆分），严禁跳步或凭感觉估算！
+2. 【SVG 几何 100% 精准】画几何图时，必须先建立统一像素坐标系（严格在 0..760 x 0..490 内），先精确算出每个顶点（如 A、B、C、D、O）的 (x, y) 坐标，所有线段、圆弧、扇形、阴影闭合路径必须严格共用同一套顶点坐标！阴影涂色区域必须与原题图片中的阴影位置、形状、边界 100% 一致（复杂差集阴影可用 SVG <mask> 或精确圆弧路径实现），严禁画错圆心、严禁出现错位悬空的线条！
+3. 【严禁 LaTeX 代码】严禁在任何字段（包括 formulas、talk、problemHtml、svg）里使用 LaTeX 代码！绝对不要输出 \\frac、\\times、\\div、\\pi、\\text、\\triangle、^2、S_{...} 或 $ 符号！请全部使用小学生能直接看懂的普通中文和数学符号：乘号用 ×、除号用 ÷、圆周率用 π、平方用 ²、立方用 ³、角度用 °、分数直接写 1/4 或 3/4、三角形写 △ADC、面积直接写“扇形面积”“阴影面积”。
 4. 严格输出纯 JSON。`;
 
   function cleanMathText(str) {
@@ -97,6 +97,7 @@
       isDiy: !isCloud,
       isCloudShared: isCloud,
       canShare: true,
+      originalImage: raw.originalImage || '',
       num: idxOffset,
       source: sourceLabel,
       title: raw.title || '自定义数学题',
@@ -218,41 +219,49 @@
       contents: [{ role: 'user', parts }],
       generationConfig: {
         responseMimeType: 'application/json',
-        temperature: 0.3
+        temperature: 0.1
       }
     };
 
-    let resp;
-    if (mode === 'proxy') {
-      const url = (proxyUrl || DEFAULT_PROXY_URL).trim();
-      if (!url) throw new Error('请先填写密码中转接口地址（Cloudflare Worker URL）');
-      if (!password) throw new Error('请输入熟人访问密码');
-      resp = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Access-Password': password
-        },
-        body: JSON.stringify({ model: model || 'gemini-3.5-flash-lite', payload })
-      });
-    } else {
-      if (!apiKey) throw new Error('请先填入你的 Gemini API Key');
-      const m = model || 'gemini-3.5-flash-lite';
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-      resp = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
+    async function doRequest(targetModel) {
+      let resp;
+      if (mode === 'proxy') {
+        const url = (proxyUrl || DEFAULT_PROXY_URL).trim();
+        if (!url) throw new Error('请先填写密码中转接口地址（Cloudflare Worker URL）');
+        if (!password) throw new Error('请输入熟人访问密码');
+        resp = await fetch(url, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Access-Password': password
+          },
+          body: JSON.stringify({ model: targetModel, payload })
+        });
+      } else {
+        if (!apiKey) throw new Error('请先填入你的 Gemini API Key');
+        const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(targetModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        resp = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+      }
+      const data = await resp.json().catch(() => ({}));
+      return { ok: resp.ok, status: resp.status, data };
     }
 
-    const data = await resp.json().catch(() => ({}));
-    if (!resp.ok) {
-      const msg = data?.error?.message || data?.error || `请求失败（HTTP ${resp.status}）`;
+    const primary = model || 'gemini-3.6-flash';
+    let res = await doRequest(primary);
+    // 如果高精度模型偶发 503 拥堵或 404，自动降级到 gemini-3.5-flash-lite 保证可用
+    if (!res.ok && (res.status === 503 || res.status === 404) && primary !== 'gemini-3.5-flash-lite') {
+      res = await doRequest('gemini-3.5-flash-lite');
+    }
+    if (!res.ok) {
+      const msg = res.data?.error?.message || res.data?.error || `请求失败（HTTP ${res.status}）`;
       throw new Error(msg);
     }
 
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
     if (!text) throw new Error('AI 未返回有效内容，请检查图片是否清晰后重试');
     return extractJsonFromText(text);
   }
@@ -519,17 +528,19 @@
               </div>
             </div>
 
+            <div class="diy-field">
+              <label>🧠 模型精度选择（几何/难题推荐精准模式）</label>
+              <select id="diyModel">
+                <option value="gemini-3.6-flash">gemini-3.6-flash（推荐：几何推理更准，拥堵时自动降级）</option>
+                <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（极速，适合纯文字应用题）</option>
+                <option value="gemini-3.8-flash">gemini-3.8-flash（深度推理）</option>
+              </select>
+            </div>
+
             <div id="directFields" style="display:none;flex-direction:column;gap:10px;">
               <div class="diy-field">
                 <label>Gemini API Key（仅保存在你自己的浏览器本地）</label>
                 <input type="password" id="diyApiKey" placeholder="以 AIza 开头的 Gemini API Key" />
-              </div>
-              <div class="diy-field">
-                <label>模型选择</label>
-                <select id="diyModel">
-                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推荐：极速识图、秒出动画）</option>
-                  <option value="gemini-3.8-flash">gemini-3.8-flash（深度推理）</option>
-                </select>
               </div>
             </div>
 
@@ -668,6 +679,9 @@
         generated.shareMode = currentShareMode;
         generated.author = currentShareMode === 'named' ? authorName : (currentShareMode === 'anon' ? '热心家长' : '');
         generated.createdAt = new Date().toISOString();
+        if (selectedImage && selectedImage.previewUrl) {
+          generated.originalImage = selectedImage.previewUrl;
+        }
 
         // 如果选择实名或匿名分享，自动同步沉淀到云端公共题库
         if ((currentShareMode === 'named' || currentShareMode === 'anon') && proxyUrl) {
