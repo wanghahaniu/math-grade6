@@ -48,6 +48,23 @@
     accentBg: '#fff7ed',
     summary: '满100件九折包邮，不满100件加10%运费，求两次各买多少件',
     viewBox: '0 0 760 490',
+    altMethod: {
+      title: '列方程法（一元一次 / 二元 x, y 对照，顺滑衔接初一！）',
+      desc: '不想用“鸡兔同笼假设法”？用方程直接按题意翻译，思路超稳，完全不会绕晕！',
+      steps: [
+        '【一元一次方程】设第一次网购 <span class="hl-orange">x</span> 件，则第二次网购 <span class="hl-blue">(200 - x)</span> 件。',
+        '根据“总付款 = 1960 元”列方程：<span class="hl-orange">11x</span> + <span class="hl-blue">9(200 - x)</span> = 1960',
+        '展开计算：11x + 1800 - 9x = 1960 ⇒ 2x = 160 ⇒ <span class="hl-orange">x = 80</span>（第一次），第二次 = 200 - 80 = <span class="hl-blue">120</span> 件。',
+        '【拓展 · 初一二元方程】设第一次 x 件、第二次 y 件：x + y = 200 且 11x + 9y = 1960，把 y = 200 - x 代入就和上面一模一样！'
+      ]
+    },
+    quiz: {
+      question: '同样规则（不满 100 件 11 元/件，满 100 件 9 元/件）：两次共买 200 件，第一次不满 100 件，如果总付款变成 <b>1920 元</b>，请问<b>第一次</b>网购了多少件？',
+      answer: '60',
+      unit: '件',
+      hint: '先假设 200 件全按 9 元买（共 1800 元），再算比 1920 元少了多少钱，最后除以每件差价 2 元！',
+      explain: '差价 = 1920 - 1800 = 120（元），第一次件数 = 120 ÷ (11 - 9) = 60 件！'
+    },
     problemHtml: `已知某种商品每件定价为 <b>10 元</b>，网购这种商品的数量<span class="hl-orange">不满 100 件</span>，则按定价付款，另外每件还要加付定价的 10% 作为快递费；网购的数量<span class="hl-blue">达到或超过 100 件</span>，则每件按定价的九折付款，而且免付快递费。某公司两次共网购这种商品 <b>200 件</b>，其中<span class="hl-orange">第一次的数量不满 100 件</span>，两次网购总计付款 <b>1960 元</b>，第一次、第二次分别网购多少件？`,
     steps: [
       {
@@ -397,6 +414,23 @@
     accentBg: '#f5f3ff',
     summary: 'A是B的2倍，C是A的3/4，用切蛋糕份数法秒求三个圆心角',
     viewBox: '0 0 760 490',
+    altMethod: {
+      title: '连比巧算法（A : B : C = 4 : 2 : 3，按比例分配 3 秒秒杀）',
+      desc: '把倍数和分数统一写成连比，和六年级上册学的“按比分配”完美对接！',
+      steps: [
+        'A 是 B 的 2 倍 ⇒ A : B = 2 : 1 = <span class="hl-orange">4</span> : <span class="hl-blue">2</span>',
+        'C 是 A 的 3/4 ⇒ C : A = <span class="hl-green">3</span> : <span class="hl-orange">4</span>',
+        '合起来得到连比：A : B : C = <span class="hl-orange">4</span> : <span class="hl-blue">2</span> : <span class="hl-green">3</span>，总份数 = 4 + 2 + 3 = 9 份',
+        '按比分配：A = 360° × 4/9 = 160°，B = 360° × 2/9 = 80°，C = 360° × 3/9 = 120°！'
+      ]
+    },
+    quiz: {
+      question: '把一张圆形纸分成 A、B、C 三个扇形，A 的圆心角是 B 的 <b>3 倍</b>，C 的圆心角是 A 的 <b>2/3</b>，请问 <b>B 扇形</b>的圆心角是多少度？',
+      answer: '60',
+      unit: '°',
+      hint: '设 B = 1 份，那 A 是 3 份，C 是 3 份的 2/3 也就是 2 份！算算一共几份，再用 360° 除以总份数。',
+      explain: 'B=1 份，A=3 份，C=2 份，共 1+3+2=6 份；每份 = 360° ÷ 6 = 60°，所以 B = 60°！'
+    },
     problemHtml: `乐乐把一张圆形纸分成了 <span class="hl-orange">A</span>、<span class="hl-blue">B</span>、<span class="hl-green">C</span> 三个扇形，其中 <span class="hl-orange">A 扇形</span>的圆心角是 <span class="hl-blue">B 扇形</span>的 <b>2 倍</b>，<span class="hl-green">C 扇形</span>的圆心角是 <span class="hl-orange">A 扇形</span>的 <b>3/4</b>，那么这三个扇形的圆心角各是多少度？`,
     steps: [
       {
@@ -735,6 +769,23 @@
     accentBg: '#f0fdfa',
     summary: '12m×8m菜地如何装喷头才能不重叠不出界、浇得最大又省钱',
     viewBox: '0 0 760 450',
+    altMethod: {
+      title: '巧算秘籍：方中圆“78.5% 黄金占比法”（免算复杂小数！）',
+      desc: '不用反复算 3.14 × r²，只要记住六年级经典几何结论，5 秒就能锁定最佳方案！',
+      steps: [
+        '【黄金结论】任何一个圆，面积永远占它外切正方形面积的 <span class="hl-green">π/4 ≈ 78.5%</span>！',
+        '所以只要能把 12×8 的长方形严丝合缝切成若干个正方形来放圆，不管切大还是切小，<b>总喷洒面积永远都是 96 × 78.5% = 75.36 m²</b>！',
+        '要想既拿满 75.36 m² 又花钱最少，策略就一句话：<b>正方形尽量切大（喷头个数越少越省钱）</b>！',
+        '12×8 最多能切出 1 个 8×8（装 1 个 4m 喷头）+ 2 个 4×4（装 2 个 2m 喷头），总共只要 3 个喷头 = 85 元，直接秒杀！'
+      ]
+    },
+    quiz: {
+      question: '如果菜地变成<b>长 16 m、宽 8 m</b>，使用同样的喷头和水管（4 m 喷头 30 元/个，水管每根 5 元），在不重叠不出界的前提下，达到最大喷洒面积<b>最少需要花多少元</b>？',
+      answer: '70',
+      unit: '元',
+      hint: '16 × 8 刚好能严丝合缝切成 2 个 8 × 8 的大正方形！每个大正方形装 1 个 4 m 喷头 + 1 根水管。',
+      explain: '装 2 个 4 m 喷头 + 2 根水管：2 × (30 + 5) = 70 元，面积占满 78.5%！'
+    },
     problemHtml: `王伯伯家有一块长方形菜地，<b>长 12 m，宽 8 m</b>，他想给菜地安装自动灌溉喷头（如图，喷洒面为圆形）。经询问商家，有最远喷射 <span class="hl-blue">2 m（20 元/个）</span>、<span class="hl-blue">3 m（25 元/个）</span>、<span class="hl-blue">4 m（30 元/个）</span>、<span class="hl-red">5 m（35 元/个）</span>、<span class="hl-red">6 m（40 元/个）</span> 的喷头，连接水管每根 <span class="hl-orange">5 元</span>。王伯伯想了想，决定考虑 4 个因素：<span class="hl-green">喷洒面积不重叠，不能喷到菜地外，尽可能喷的面积大，花钱较少</span>。那么他该怎样给菜地安装自动灌溉喷头呢？计算并简单说说这样安装的理由。`,
     steps: [
       {
@@ -851,6 +902,23 @@
     accentBg: '#eff6ff',
     summary: '五进制 (a2b)₅ 与八进制 (b7)₈ 除以 7 余数相同，巧用“作差消 b”秒求 a',
     viewBox: '0 0 760 490',
+    altMethod: {
+      title: '填空题 10 秒秒杀巧算：特殊值代入法（直接令 b = 1！）',
+      desc: '考试遇到这类填空题，既然题目只问 a 的值且答案唯一，说明 b 取几都不影响答案！',
+      steps: [
+        '直接挑最简单合法的正整数：<span class="hl-blue">令 b = 1</span>！',
+        '算出八进制 (17)₈ = 1×8 + 7 = 15，15 ÷ 7 = 2 … <span class="hl-green">余 1</span>。',
+        '那五进制 (a21)₅ = 25a + 10 + 1 = 25a + 11，除以 7 也要<span class="hl-green">余 1</span>！',
+        '试最小的 a = 1：25×1 + 11 = 36，36 ÷ 7 = 5 … <span class="hl-green">余 1</span>！直接命中 <span class="hl-orange">a = 1</span>，全程不到 10 秒！'
+      ]
+    },
+    quiz: {
+      question: '变式挑战：若五进制三位数 <b>(a1b)₅</b> 与八进制两位数 <b>(b7)₈</b> 分别除以 <b>7</b>（a, b 均为正整数），余数相同，那么 <b>a</b> 的值是多少？',
+      answer: '4',
+      unit: '',
+      hint: '用刚才的“特值巧算法”：直接令 b = 1！(17)₈ = 15 除以 7 余 1；试试 a = 1, 2, 3, 4 哪个让 (a11)₅ = 25a + 6 除以 7 也余 1！',
+      explain: '令 b = 1，(17)₈ = 15（÷7 余 1）。当 a = 4 时，(411)₅ = 25×4 + 5 + 1 = 106，106 ÷ 7 = 15 … 1，刚好余 1！所以 a = 4！'
+    },
     problemHtml: `16. 我们常把用 <i>x</i> 进制表示的数 <i>a</i> 写成 (<i>a</i>)<sub><i>x</i></sub>，例如十进制数 146，可写成 (146)<sub>10</sub>，我们知道十进制数 146 也可以表示为 1×10² + 4×10 + 6，故 (146)<sub>10</sub> = 1×10² + 4×10 + 6；又如 (1101)<sub>2</sub> = 1×2³ + 1×2² + 0×2¹ + 1×2⁰。若五进制三位数 <span class="hl-orange">(a2b)<sub>5</sub></span> 与八进制两位数 <span class="hl-blue">(b7)<sub>8</sub></span> 分别除以 <b>7</b>（<i>a</i>, <i>b</i> 均为正整数），所得到的<span class="hl-green">余数相同</span>，则 <b><i>a</i></b> 的值为 ______。`,
     steps: [
       {

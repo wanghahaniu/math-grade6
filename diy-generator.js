@@ -15,6 +15,18 @@
   "accentBg": "#eff6ff 或 #fff7ed 或 #f5f3ff 或 #f0fdfa",
   "summary": "一句话概括题目亮点（15~28字）",
   "problemHtml": "完整逐字还原原题文字，可用 <b> 和 <span class='hl-orange|hl-blue|hl-green|hl-red'> 高亮关键条件",
+  "altMethod": {
+    "title": "第二种思路标题（如：列方程法 / 巧算秒杀法）",
+    "desc": "一句话说明第二种思路的好处",
+    "steps": ["步骤1（纯中文和普通数学符号，严禁LaTeX）", "步骤2", "步骤3"]
+  },
+  "quiz": {
+    "question": "一道同类变式小测题（改变数字或场景，考验孩子是否真正掌握）",
+    "answer": "标准数字答案（只写纯数字，如 36.48 或 60）",
+    "unit": "单位（如 cm² 或 件，无单位留空）",
+    "hint": "答错时给孩子的简短引导提示",
+    "explain": "一句话讲清变式题的解法和验算"
+  },
   "steps": [
     {
       "pill": "1. 简短步骤名（4~7字）",
@@ -89,6 +101,18 @@
       summary: raw.summary || '由 AI 根据题目自动生成的交互动画解析',
       viewBox: '0 0 760 490',
       problemHtml: cleanMathText(raw.problemHtml || '（未识别到原题文字）'),
+      altMethod: raw.altMethod ? {
+        title: cleanMathText(raw.altMethod.title || '第二种思路（巧算 / 方程法）'),
+        desc: cleanMathText(raw.altMethod.desc || ''),
+        steps: Array.isArray(raw.altMethod.steps) ? raw.altMethod.steps.map(cleanMathText) : []
+      } : null,
+      quiz: raw.quiz && raw.quiz.question ? {
+        question: cleanMathText(raw.quiz.question),
+        answer: String(raw.quiz.answer ?? '').trim(),
+        unit: cleanMathText(raw.quiz.unit || ''),
+        hint: cleanMathText(raw.quiz.hint || '再回顾一下主步骤里的核心公式试试！'),
+        explain: cleanMathText(raw.quiz.explain || '')
+      } : null,
       steps: (raw.steps || []).map((st, sIdx) => {
         const safeSvg = cleanMathText(sanitizeSvg(st.svg)).replace(/<\/?sub>/g, '');
         return {
@@ -235,6 +259,47 @@
       base.push(hydrateDiyProblem(raw, base.length + 1));
     });
     window.MATH_PROBLEMS = base;
+  }
+
+  function exportDiyProblem(id) {
+    const raw = loadSavedRawProblems().find(p => p.id === id);
+    if (!raw) { alert('未找到可导出的 DIY 题目'); return; }
+    const blob = new Blob([JSON.stringify(raw, null, 2)], { type: 'application/json;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    const safeName = (raw.title || '数学动画题').replace(/[\\/:*?"<>|]/g, '_');
+    a.download = `${safeName}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  }
+
+  function triggerImportDiyProblem() {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json,application/json';
+    input.onchange = async () => {
+      const file = input.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const raw = JSON.parse(text);
+        if (!raw || !Array.isArray(raw.steps) || raw.steps.length === 0) {
+          throw new Error('文件格式不对，请选择从本题库导出的 .json 题目文件');
+        }
+        raw.id = 'diy-' + Date.now();
+        const saved = loadSavedRawProblems();
+        saved.push(raw);
+        saveRawProblems(saved);
+        const newIdx = window.MATH_PROBLEMS.length;
+        window.MATH_PROBLEMS.push(hydrateDiyProblem(raw, newIdx + 1));
+        if (typeof window.onDiyProblemsUpdated === 'function') {
+          window.onDiyProblemsUpdated(newIdx);
+        }
+      } catch (e) {
+        alert('导入失败：' + (e.message || e));
+      }
+    };
+    input.click();
   }
 
   function deleteDiyProblem(id) {
@@ -590,6 +655,8 @@
 
     window.openDiyModal = () => backdrop.classList.add('open');
     window.deleteDiyProblem = deleteDiyProblem;
+    window.exportDiyProblem = exportDiyProblem;
+    window.triggerImportDiyProblem = triggerImportDiyProblem;
   }
 
   mergeSavedDiyIntoGlobal();
