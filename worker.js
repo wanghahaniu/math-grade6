@@ -44,8 +44,8 @@ export default {
 
     try {
       const body = await request.json();
-      const allowedModels = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-2.0-flash'];
-      const model = allowedModels.includes(body.model) ? body.model : 'gemini-2.5-flash';
+      const allowedModels = ['gemini-3.8-flash', 'gemini-3.5-flash-lite', 'gemini-3.6-flash'];
+      const model = allowedModels.includes(body.model) ? body.model : 'gemini-3.8-flash';
 
       const upstream = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`,
