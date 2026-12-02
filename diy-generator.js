@@ -88,11 +88,17 @@
   }
 
   function hydrateDiyProblem(raw, idxOffset) {
+    const isCloud = !!raw.isCloudShared;
+    let sourceLabel = '仅自己看 · DIY';
+    if (raw.shareMode === 'named' && raw.author) sourceLabel = `🙋 ${raw.author} 分享`;
+    else if (raw.shareMode === 'anon' || isCloud) sourceLabel = '🎭 热心家长 分享';
     return {
       id: raw.id || ('diy-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
-      isDiy: true,
+      isDiy: !isCloud,
+      isCloudShared: isCloud,
+      canShare: true,
       num: idxOffset,
-      source: 'DIY 拍照生成',
+      source: sourceLabel,
       title: raw.title || '自定义数学题',
       category: raw.category || 'DIY 题库',
       icon: raw.icon || '✨',
@@ -485,6 +491,16 @@
             </div>
 
             <div class="diy-field">
+              <label>📚 生成后是否沉淀到家长公共题库？（让其他家长也能查看历史题）</label>
+              <div class="diy-tabs">
+                <button type="button" class="diy-tab active" id="shareNamedBtn">🙋 实名分享</button>
+                <button type="button" class="diy-tab" id="shareAnonBtn">🎭 匿名分享</button>
+                <button type="button" class="diy-tab" id="sharePrivateBtn">🔒 仅自己看</button>
+              </div>
+              <input type="text" id="diyAuthorName" placeholder="填写你的署名（例如：康宜妈妈 / 乐乐爸爸）" style="margin-top:4px;" />
+            </div>
+
+            <div class="diy-field">
               <label>🔐 接口模式（配置会自动保存在本机浏览器）</label>
               <div class="diy-tabs">
                 <button type="button" class="diy-tab active" id="tabProxy">🔑 熟人口令模式（推荐）</button>
@@ -531,8 +547,10 @@
     // Wire up modal behavior
     let selectedImage = null;
     let currentMode = 'proxy';
+    let currentShareMode = 'named';
     const cfg = loadConfig();
     if (cfg.mode) currentMode = cfg.mode;
+    if (cfg.shareMode) currentShareMode = cfg.shareMode;
 
     const backdrop = document.getElementById('diyBackdrop');
     const fileInput = document.getElementById('diyFileInput');
@@ -543,10 +561,23 @@
     document.getElementById('diyPassword').value = cfg.password || '';
     document.getElementById('diyProxyUrl').value = cfg.proxyUrl || DEFAULT_PROXY_URL;
     document.getElementById('diyApiKey').value = cfg.apiKey || '';
+    document.getElementById('diyAuthorName').value = cfg.authorName || '';
     if (cfg.model) document.getElementById('diyModel').value = cfg.model;
     if (DEFAULT_PROXY_URL) {
       document.getElementById('proxyUrlField').style.display = 'none';
     }
+
+    function setShareMode(sm) {
+      currentShareMode = sm;
+      document.getElementById('shareNamedBtn').classList.toggle('active', sm === 'named');
+      document.getElementById('shareAnonBtn').classList.toggle('active', sm === 'anon');
+      document.getElementById('sharePrivateBtn').classList.toggle('active', sm === 'private');
+      document.getElementById('diyAuthorName').style.display = sm === 'named' ? 'block' : 'none';
+    }
+    setShareMode(currentShareMode);
+    document.getElementById('shareNamedBtn').onclick = () => setShareMode('named');
+    document.getElementById('shareAnonBtn').onclick = () => setShareMode('anon');
+    document.getElementById('sharePrivateBtn').onclick = () => setShareMode('private');
 
     function setMode(m) {
       currentMode = m;
@@ -610,8 +641,14 @@
       const proxyUrl = document.getElementById('diyProxyUrl').value.trim() || DEFAULT_PROXY_URL;
       const apiKey = document.getElementById('diyApiKey').value.trim();
       const model = document.getElementById('diyModel').value;
+      const authorName = document.getElementById('diyAuthorName').value.trim();
 
-      saveConfig({ mode: currentMode, password, proxyUrl, apiKey, model });
+      if (currentShareMode === 'named' && !authorName) {
+        setStatus('err', '你选择了「实名分享」，请填一下署名（或改选「匿名分享」/「仅自己看」）');
+        return;
+      }
+
+      saveConfig({ mode: currentMode, password, proxyUrl, apiKey, model, shareMode: currentShareMode, authorName });
 
       submitBtn.disabled = true;
       submitBtn.textContent = '⏳ AI 正在设计动画...';
@@ -628,6 +665,28 @@
           extraText
         });
         generated.id = 'diy-' + Date.now();
+        generated.shareMode = currentShareMode;
+        generated.author = currentShareMode === 'named' ? authorName : (currentShareMode === 'anon' ? '热心家长' : '');
+        generated.createdAt = new Date().toISOString();
+
+        // 如果选择实名或匿名分享，自动同步沉淀到云端公共题库
+        if ((currentShareMode === 'named' || currentShareMode === 'anon') && proxyUrl) {
+          try {
+            setStatus('info', '动画已生成！正在同步沉淀到家长公共题库...');
+            const base = proxyUrl.replace(/\/+$/, '');
+            await fetch(base + '/shared', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                'X-Access-Password': password
+              },
+              body: JSON.stringify(generated)
+            });
+          } catch (e) {
+            console.warn('云端公共题库同步跳过:', e);
+          }
+        }
+
         const saved = loadSavedRawProblems();
         saved.push(generated);
         saveRawProblems(saved);
@@ -659,10 +718,38 @@
     window.triggerImportDiyProblem = triggerImportDiyProblem;
   }
 
+  async function loadCloudSharedProblems() {
+    if (!DEFAULT_PROXY_URL) return;
+    try {
+      const base = DEFAULT_PROXY_URL.replace(/\/+$/, '');
+      const resp = await fetch(base + '/shared');
+      if (!resp.ok) return;
+      const list = await resp.json();
+      if (!Array.isArray(list) || list.length === 0) return;
+      window.__SHARED_RAW_LIST = list;
+      const existingIds = new Set((window.MATH_PROBLEMS || []).map(p => p.id));
+      let added = false;
+      list.forEach(raw => {
+        if (!raw || !raw.id || existingIds.has(raw.id)) return;
+        raw.isCloudShared = true;
+        window.MATH_PROBLEMS.push(hydrateDiyProblem(raw, window.MATH_PROBLEMS.length + 1));
+        existingIds.add(raw.id);
+        added = true;
+      });
+      if (added && typeof window.onCloudSharedLoaded === 'function') {
+        window.onCloudSharedLoaded();
+      }
+    } catch {}
+  }
+
   mergeSavedDiyIntoGlobal();
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', injectModalAndStyles);
+    document.addEventListener('DOMContentLoaded', () => {
+      injectModalAndStyles();
+      loadCloudSharedProblems();
+    });
   } else {
     injectModalAndStyles();
+    loadCloudSharedProblems();
   }
 })();
