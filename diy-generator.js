@@ -1,0 +1,574 @@
+// DIY 拍照识题 → 自动生成交互动画模块（支持熟人口令中转模式 & Gemini 直连模式）
+(function () {
+  // 等 Cloudflare Worker 部署完成后，把你的 Worker 地址填在这里，熟人就只需输入密码！
+  const DEFAULT_PROXY_URL = '';
+  const STORAGE_KEY_PROBLEMS = 'kangyi_math_diy_problems_v1';
+  const STORAGE_KEY_CONFIG = 'kangyi_math_diy_config_v1';
+
+  const SYSTEM_PROMPT = `你是小学六年级数学动画老师，擅长把抽象难题拆解成孩子一看就懂的分步交互动画与大白话讲解。
+请仔细阅读用户提供的题目图片（或文字），严格返回合法的 JSON（不要输出 Markdown 代码块标记以外的多余说明），格式如下：
+{
+  "title": "简短标题（6~12字）",
+  "category": "题型分类（如：分数应用题 / 行程问题 / 工程问题 / 圆与扇形 / 浓度利润 / 数论与进制 / 假设思想）",
+  "icon": "1个贴切emoji",
+  "accent": "#2563eb 或 #ea580c 或 #7c3aed 或 #0d9488",
+  "accentBg": "#eff6ff 或 #fff7ed 或 #f5f3ff 或 #f0fdfa",
+  "summary": "一句话概括题目亮点（15~28字）",
+  "problemHtml": "完整逐字还原原题文字，可用 <b> 和 <span class='hl-orange|hl-blue|hl-green|hl-red'> 高亮关键条件",
+  "steps": [
+    {
+      "pill": "1. 简短步骤名（4~7字）",
+      "stageTitle": "动画舞台顶部标题",
+      "stageHint": "一句简短的观察提示",
+      "badge": "第 1 步 / 共 N 步 · 本步主题",
+      "heading": "大白话小标题",
+      "talk": "说人话的生动讲解，可用 <strong>、<br> 和 <span class='hl-orange|hl-blue|hl-green|hl-red'>",
+      "speech": "适合语音朗读的纯中文口语（不含HTML标签）",
+      "formulas": ["算式1（可用 <span class='hl-orange|hl-blue|hl-green'> 高亮）"],
+      "tip": "💡 <strong>小窍门</strong>：一句大白话总结或避坑提醒",
+      "svg": "仅包含 SVG 内部元素（不要写外层 <svg> 标签），坐标严格在 0..760 x 0..490 范围内。必须包含清晰背景 <rect x='0' y='0' width='760' height='490' rx='16' fill='#fafcff'/>、醒目中文标注、配色柔和的图形/线段图/几何图形，可对元素加 class='fade-in' 或 class='pop-in' 或 class='spray-circle' 实现入场动画。严禁使用 <script> 或 on* 事件。"
+    }
+  ]
+}
+要求：
+1. 必须先核对数学计算 100% 准确无误，再生成 4~5 个由浅入深的步骤，最后一步必须包含验算和口诀总结。
+2. SVG 图形要大而清晰、文字不重叠不超出 760x490 边框、字号至少 14~22px。
+3. 严格输出纯 JSON。`;
+
+  function sanitizeSvg(raw) {
+    if (!raw || typeof raw !== 'string') {
+      return `<rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/><text x="380" y="245" text-anchor="middle" font-size="20" fill="#64748b">（本步暂无图示）</text>`;
+    }
+    let clean = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, '')
+      .replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+      .replace(/javascript:/gi, '');
+    // 如果模型不小心包了 <svg> 标签，剥掉外层
+    clean = clean.replace(/^\s*<svg[^>]*>/i, '').replace(/<\/svg>\s*$/i, '');
+    return clean;
+  }
+
+  function hydrateDiyProblem(raw, idxOffset) {
+    return {
+      id: raw.id || ('diy-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+      isDiy: true,
+      num: idxOffset,
+      source: 'DIY 拍照生成',
+      title: raw.title || '自定义数学题',
+      category: raw.category || 'DIY 题库',
+      icon: raw.icon || '✨',
+      accent: raw.accent || '#2563eb',
+      accentBg: raw.accentBg || '#eff6ff',
+      summary: raw.summary || '由 AI 根据题目自动生成的交互动画解析',
+      viewBox: '0 0 760 490',
+      problemHtml: raw.problemHtml || '（未识别到原题文字）',
+      steps: (raw.steps || []).map((st, sIdx) => {
+        const safeSvg = sanitizeSvg(st.svg);
+        return {
+          pill: st.pill || `${sIdx + 1}. 第${sIdx + 1}步`,
+          stageTitle: st.stageTitle || '动画演示',
+          stageHint: st.stageHint || '跟着步骤看懂思路',
+          badge: st.badge || `第 ${sIdx + 1} 步 / 共 ${(raw.steps || []).length} 步`,
+          heading: st.heading || '分步解析',
+          talk: st.talk || '',
+          speech: st.speech || (st.heading || ''),
+          formulas: Array.isArray(st.formulas) ? st.formulas : [],
+          tip: st.tip || '💡 仔细观察图形和数字的对应关系！',
+          draw(svg) {
+            svg.innerHTML = safeSvg;
+          }
+        };
+      })
+    };
+  }
+
+  function loadSavedRawProblems() {
+    try {
+      const list = JSON.parse(localStorage.getItem(STORAGE_KEY_PROBLEMS) || '[]');
+      return Array.isArray(list) ? list : [];
+    } catch { return []; }
+  }
+
+  function saveRawProblems(list) {
+    localStorage.setItem(STORAGE_KEY_PROBLEMS, JSON.stringify(list));
+  }
+
+  function loadConfig() {
+    try {
+      return JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || '{}');
+    } catch { return {}; }
+  }
+
+  function saveConfig(cfg) {
+    localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(cfg));
+  }
+
+  function compressImageToBase64(file, maxEdge = 1280) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('解析图片失败'));
+        img.onload = () => {
+          let { width, height } = img;
+          if (width > maxEdge || height > maxEdge) {
+            const scale = maxEdge / Math.max(width, height);
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          resolve({
+            mimeType: 'image/jpeg',
+            base64: dataUrl.split(',')[1],
+            previewUrl: dataUrl
+          });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function extractJsonFromText(text) {
+    const trimmed = (text || '').trim();
+    const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+    const candidate = fence ? fence[1].trim() : trimmed;
+    const start = candidate.indexOf('{');
+    const end = candidate.lastIndexOf('}');
+    if (start === -1 || end === -1) throw new Error('AI 返回内容不是标准 JSON，请重试');
+    return JSON.parse(candidate.slice(start, end + 1));
+  }
+
+  async function callGemini({ mode, proxyUrl, password, apiKey, model, imageData, extraText }) {
+    const userPrompt = extraText
+      ? `请解答并制作交互动画。补充说明/题目文字：${extraText}`
+      : '请识别图片中的小学数学难题（如果图中有多道题，优先解答画星标/圈出来的题，或最完整的那道题），并严格按要求输出分步交互动画 JSON。';
+
+    const parts = [{ text: SYSTEM_PROMPT + '\n\n' + userPrompt }];
+    if (imageData) {
+      parts.push({
+        inlineData: { mimeType: imageData.mimeType, data: imageData.base64 }
+      });
+    }
+
+    const payload = {
+      contents: [{ role: 'user', parts }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.3
+      }
+    };
+
+    let resp;
+    if (mode === 'proxy') {
+      const url = (proxyUrl || DEFAULT_PROXY_URL).trim();
+      if (!url) throw new Error('请先填写密码中转接口地址（Cloudflare Worker URL）');
+      if (!password) throw new Error('请输入熟人访问密码');
+      resp = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Access-Password': password
+        },
+        body: JSON.stringify({ model: model || 'gemini-2.5-flash', payload })
+      });
+    } else {
+      if (!apiKey) throw new Error('请先填入你的 Gemini API Key');
+      const m = model || 'gemini-2.5-flash';
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      resp = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+    }
+
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      const msg = data?.error?.message || data?.error || `请求失败（HTTP ${resp.status}）`;
+      throw new Error(msg);
+    }
+
+    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!text) throw new Error('AI 未返回有效内容，请检查图片是否清晰后重试');
+    return extractJsonFromText(text);
+  }
+
+  // 把本地保存的 DIY 题目合并进 window.MATH_PROBLEMS
+  function mergeSavedDiyIntoGlobal() {
+    const base = window.MATH_PROBLEMS || [];
+    const saved = loadSavedRawProblems();
+    saved.forEach((raw, i) => {
+      base.push(hydrateDiyProblem(raw, base.length + 1));
+    });
+    window.MATH_PROBLEMS = base;
+  }
+
+  function deleteDiyProblem(id) {
+    const saved = loadSavedRawProblems().filter(p => p.id !== id);
+    saveRawProblems(saved);
+    const idx = window.MATH_PROBLEMS.findIndex(p => p.id === id);
+    if (idx !== -1) {
+      window.MATH_PROBLEMS.splice(idx, 1);
+      // 重排编号
+      window.MATH_PROBLEMS.forEach((p, i) => { p.num = i + 1; });
+      if (typeof window.onDiyProblemsUpdated === 'function') {
+        window.onDiyProblemsUpdated(Math.max(0, idx - 1));
+      }
+    }
+  }
+
+  function injectModalAndStyles() {
+    const style = document.createElement('style');
+    style.textContent = `
+      .diy-launch-btn {
+        margin: 10px 12px 14px;
+        padding: 12px 14px;
+        border: none;
+        border-radius: 14px;
+        background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+        color: #fff;
+        font-size: 14.5px;
+        font-weight: 800;
+        cursor: pointer;
+        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.28);
+        transition: transform .16s, box-shadow .16s;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+      }
+      .diy-launch-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(37, 99, 235, 0.36); }
+      .diy-del-btn {
+        border: none;
+        background: #fee2e2;
+        color: #b91c1c;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 7px;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      .diy-del-btn:hover { background: #fecaca; }
+
+      .diy-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.52);
+        backdrop-filter: blur(3px);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+        padding: 18px;
+      }
+      .diy-backdrop.open { display: flex; }
+      .diy-modal {
+        background: #fff;
+        width: 100%;
+        max-width: 560px;
+        max-height: 90vh;
+        border-radius: 22px;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.24);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+      .diy-head {
+        padding: 16px 22px;
+        border-bottom: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #eff6ff 0%, #f5f3ff 100%);
+      }
+      .diy-head h3 { font-size: 18px; font-weight: 900; color: #0f172a; }
+      .diy-close {
+        border: none;
+        background: #fff;
+        width: 32px;
+        height: 32px;
+        border-radius: 999px;
+        font-size: 18px;
+        cursor: pointer;
+        color: #475569;
+      }
+      .diy-body {
+        padding: 18px 22px;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .diy-dropzone {
+        border: 2px dashed #93c5fd;
+        background: #f8fbff;
+        border-radius: 16px;
+        padding: 18px;
+        text-align: center;
+        cursor: pointer;
+        transition: all .18s;
+      }
+      .diy-dropzone:hover { border-color: #2563eb; background: #eff6ff; }
+      .diy-dropzone img {
+        max-height: 180px;
+        max-width: 100%;
+        border-radius: 10px;
+        margin-top: 10px;
+        border: 1px solid #e2e8f0;
+      }
+      .diy-field { display: flex; flex-direction: column; gap: 6px; }
+      .diy-field label { font-size: 13px; font-weight: 800; color: #334155; }
+      .diy-field input, .diy-field textarea, .diy-field select {
+        width: 100%;
+        border: 1.5px solid #cbd5e1;
+        border-radius: 10px;
+        padding: 9px 12px;
+        font-size: 14px;
+        font-family: inherit;
+        outline: none;
+      }
+      .diy-field input:focus, .diy-field textarea:focus { border-color: #2563eb; }
+      .diy-tabs { display: flex; gap: 8px; }
+      .diy-tab {
+        flex: 1;
+        padding: 8px 10px;
+        border-radius: 10px;
+        border: 1.5px solid #e2e8f0;
+        background: #f8fafc;
+        font-size: 13px;
+        font-weight: 700;
+        color: #475569;
+        cursor: pointer;
+      }
+      .diy-tab.active {
+        background: #eff6ff;
+        border-color: #2563eb;
+        color: #1d4ed8;
+      }
+      .diy-status {
+        padding: 10px 13px;
+        border-radius: 10px;
+        font-size: 13.5px;
+        line-height: 1.5;
+        display: none;
+      }
+      .diy-status.info { display: block; background: #eff6ff; color: #1d4ed8; }
+      .diy-status.err { display: block; background: #fef2f2; color: #b91c1c; }
+      .diy-foot {
+        padding: 14px 22px;
+        border-top: 1px solid #e2e8f0;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+    `;
+    document.head.appendChild(style);
+
+    const modalHtml = `
+      <div class="diy-backdrop" id="diyBackdrop">
+        <div class="diy-modal">
+          <div class="diy-head">
+            <h3>📷 DIY 拍题自动生成动画</h3>
+            <button class="diy-close" id="diyCloseBtn">✕</button>
+          </div>
+          <div class="diy-body">
+            <div class="diy-dropzone" id="diyDropzone">
+              <input type="file" id="diyFileInput" accept="image/*" style="display:none" />
+              <div style="font-size:28px;margin-bottom:4px;">📸</div>
+              <div style="font-size:14.5px;font-weight:800;color:#1d4ed8;">点击拍照 / 选择题目图片（也支持 Ctrl+V 粘贴截图）</div>
+              <div style="font-size:12px;color:#64748b;margin-top:4px;">尽量拍清楚文字和图形，支持单题或多题截图</div>
+              <img id="diyPreviewImg" style="display:none" alt="题目预览" />
+            </div>
+
+            <div class="diy-field">
+              <label>✏️ 补充说明或直接粘贴题目文字（选填）</label>
+              <textarea id="diyExtraText" rows="2" placeholder="例如：只讲图里的第12题；或者不传图直接贴文字也可以"></textarea>
+            </div>
+
+            <div class="diy-field">
+              <label>🔐 接口模式（配置会自动保存在本机浏览器）</label>
+              <div class="diy-tabs">
+                <button type="button" class="diy-tab active" id="tabProxy">🔑 熟人口令模式（推荐）</button>
+                <button type="button" class="diy-tab" id="tabDirect">⚡ Gemini Key 直连</button>
+              </div>
+            </div>
+
+            <div id="proxyFields" style="display:flex;flex-direction:column;gap:10px;">
+              <div class="diy-field">
+                <label>熟人访问密码</label>
+                <input type="password" id="diyPassword" placeholder="输入群主设置的访问密码" />
+              </div>
+              <div class="diy-field" id="proxyUrlField">
+                <label>安全中转地址（Cloudflare Worker URL）</label>
+                <input type="text" id="diyProxyUrl" placeholder="例如：https://math-diy.你的名字.workers.dev" />
+              </div>
+            </div>
+
+            <div id="directFields" style="display:none;flex-direction:column;gap:10px;">
+              <div class="diy-field">
+                <label>Gemini API Key（仅保存在你自己的浏览器本地）</label>
+                <input type="password" id="diyApiKey" placeholder="以 AIza 开头的 Gemini API Key" />
+              </div>
+              <div class="diy-field">
+                <label>模型选择</label>
+                <select id="diyModel">
+                  <option value="gemini-2.5-flash">gemini-2.5-flash（推荐：识图准、速度快）</option>
+                  <option value="gemini-2.5-pro">gemini-2.5-pro（超强数学推理）</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="diy-status" id="diyStatus"></div>
+          </div>
+          <div class="diy-foot">
+            <button class="btn btn-secondary" id="diyCancelBtn">取消</button>
+            <button class="btn btn-primary" id="diySubmitBtn">🚀 识图并生成动画</button>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.insertAdjacentHTML('beforeend', modalHtml);
+
+    // Wire up modal behavior
+    let selectedImage = null;
+    let currentMode = 'proxy';
+    const cfg = loadConfig();
+    if (cfg.mode) currentMode = cfg.mode;
+
+    const backdrop = document.getElementById('diyBackdrop');
+    const fileInput = document.getElementById('diyFileInput');
+    const previewImg = document.getElementById('diyPreviewImg');
+    const statusBox = document.getElementById('diyStatus');
+    const submitBtn = document.getElementById('diySubmitBtn');
+
+    document.getElementById('diyPassword').value = cfg.password || '';
+    document.getElementById('diyProxyUrl').value = cfg.proxyUrl || DEFAULT_PROXY_URL;
+    document.getElementById('diyApiKey').value = cfg.apiKey || '';
+    if (cfg.model) document.getElementById('diyModel').value = cfg.model;
+    if (DEFAULT_PROXY_URL) {
+      document.getElementById('proxyUrlField').style.display = 'none';
+    }
+
+    function setMode(m) {
+      currentMode = m;
+      document.getElementById('tabProxy').classList.toggle('active', m === 'proxy');
+      document.getElementById('tabDirect').classList.toggle('active', m === 'direct');
+      document.getElementById('proxyFields').style.display = m === 'proxy' ? 'flex' : 'none';
+      document.getElementById('directFields').style.display = m === 'direct' ? 'flex' : 'none';
+    }
+    setMode(currentMode);
+
+    document.getElementById('tabProxy').onclick = () => setMode('proxy');
+    document.getElementById('tabDirect').onclick = () => setMode('direct');
+
+    function setStatus(type, msg) {
+      statusBox.className = 'diy-status ' + (type || '');
+      statusBox.textContent = msg || '';
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+      try {
+        setStatus('info', '正在压缩优化图片...');
+        selectedImage = await compressImageToBase64(file);
+        previewImg.src = selectedImage.previewUrl;
+        previewImg.style.display = 'inline-block';
+        setStatus('', '');
+      } catch (e) {
+        setStatus('err', e.message);
+      }
+    }
+
+    document.getElementById('diyDropzone').onclick = () => fileInput.click();
+    fileInput.onchange = e => handleFile(e.target.files[0]);
+
+    // Support Ctrl+V paste image when modal is open
+    document.addEventListener('paste', e => {
+      if (!backdrop.classList.contains('open')) return;
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type.startsWith('image/')) {
+          handleFile(item.getAsFile());
+          break;
+        }
+      }
+    });
+
+    function closeModal() {
+      backdrop.classList.remove('open');
+      setStatus('', '');
+    }
+    document.getElementById('diyCloseBtn').onclick = closeModal;
+    document.getElementById('diyCancelBtn').onclick = closeModal;
+
+    submitBtn.onclick = async () => {
+      const extraText = document.getElementById('diyExtraText').value.trim();
+      if (!selectedImage && !extraText) {
+        setStatus('err', '请先上传一张题目照片，或在下方粘贴题目文字！');
+        return;
+      }
+      const password = document.getElementById('diyPassword').value.trim();
+      const proxyUrl = document.getElementById('diyProxyUrl').value.trim() || DEFAULT_PROXY_URL;
+      const apiKey = document.getElementById('diyApiKey').value.trim();
+      const model = document.getElementById('diyModel').value;
+
+      saveConfig({ mode: currentMode, password, proxyUrl, apiKey, model });
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ AI 正在设计动画...';
+      setStatus('info', '正在让 Gemini 读题、验算并绘制分步动画，通常需要 10~20 秒，请稍等...');
+
+      try {
+        const generated = await callGemini({
+          mode: currentMode,
+          proxyUrl,
+          password,
+          apiKey,
+          model,
+          imageData: selectedImage,
+          extraText
+        });
+        generated.id = 'diy-' + Date.now();
+        const saved = loadSavedRawProblems();
+        saved.push(generated);
+        saveRawProblems(saved);
+
+        const newIdx = window.MATH_PROBLEMS.length;
+        window.MATH_PROBLEMS.push(hydrateDiyProblem(generated, newIdx + 1));
+
+        closeModal();
+        // Reset inputs for next time
+        selectedImage = null;
+        previewImg.style.display = 'none';
+        fileInput.value = '';
+        document.getElementById('diyExtraText').value = '';
+
+        if (typeof window.onDiyProblemsUpdated === 'function') {
+          window.onDiyProblemsUpdated(newIdx);
+        }
+      } catch (err) {
+        setStatus('err', '生成失败：' + (err.message || err));
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '🚀 识图并生成动画';
+      }
+    };
+
+    window.openDiyModal = () => backdrop.classList.add('open');
+    window.deleteDiyProblem = deleteDiyProblem;
+  }
+
+  mergeSavedDiyIntoGlobal();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', injectModalAndStyles);
+  } else {
+    injectModalAndStyles();
+  }
+})();

@@ -401,10 +401,9 @@
   </div>
   <div class="filter-bar" id="filterBar"></div>
   <div class="problem-list" id="problemList"></div>
-  <div class="add-hint">
-    📷 <b>有想看的六年级难题？</b><br/>
-    拍张清晰照片发在家长群里，做好交互动画后会陆续更新到这里，刷新网页就能看！
-  </div>
+  <button class="diy-launch-btn" onclick="openDiyModal()">
+    <span>📷</span><span>DIY 拍照生成新题动画</span>
+  </button>
 </aside>
 
 <div class="workspace">
@@ -447,6 +446,7 @@
 </div>
 
 <script src="problems.js"></script>
+<script src="diy-generator.js"></script>
 <script>
 const PROBLEMS = window.MATH_PROBLEMS || [];
 let activeCategory = '全部';
@@ -495,14 +495,14 @@ function renderSidebar() {
     .filter(({ p }) => activeCategory === '全部' || p.category === activeCategory);
 
   document.getElementById('problemList').innerHTML = filtered.map(({ p, idx }) => `
-    <button class="prob-item ${idx === currentProblemIndex ? 'active' : ''}" onclick="selectProblem(${idx})">
+    <div class="prob-item ${idx === currentProblemIndex ? 'active' : ''}" onclick="selectProblem(${idx})">
       <div class="prob-top">
         <span class="prob-num" style="background:${p.accentBg};color:${p.accent}">第 ${p.num} 题</span>
-        <span class="prob-cat">${p.source}</span>
+        <span class="prob-cat">${p.source}${p.isDiy ? ` <button class="diy-del-btn" onclick="event.stopPropagation();deleteDiyProblem('${p.id}')">删除</button>` : ''}</span>
       </div>
       <div class="prob-title"><span>${p.icon}</span><span>${p.title}</span></div>
       <div class="prob-desc">${p.summary}</div>
-    </button>
+    </div>
   `).join('');
 }
 
@@ -632,6 +632,11 @@ document.addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') goStep(currentStep - 1);
   else if (e.key === ' ') { e.preventDefault(); renderCurrentStep(true); }
 });
+
+window.onDiyProblemsUpdated = function (targetIdx) {
+  activeCategory = '全部';
+  selectProblem(Math.min(Math.max(0, targetIdx), PROBLEMS.length - 1));
+};
 
 renderSidebar();
 renderCurrentStep(true);
