@@ -33,7 +33,34 @@
 要求：
 1. 必须先核对数学计算 100% 准确无误，再生成 4~5 个由浅入深的步骤，最后一步必须包含验算和口诀总结。
 2. SVG 图形要大而清晰、文字不重叠不超出 760x490 边框、字号至少 14~22px。
-3. 严格输出纯 JSON。`;
+3. 【极其重要】严禁在任何字段（包括 formulas、talk、problemHtml、svg）里使用 LaTeX 代码！绝对不要输出 \\frac、\\times、\\div、\\pi、\\text、\\triangle、^2、S_{...} 或 $ 符号！请全部使用小学生能直接看懂的普通中文和数学符号：乘号用 ×、除号用 ÷、圆周率用 π、平方用 ²、立方用 ³、角度用 °、分数直接写 1/4 或 3/4、三角形写 △ADC、面积直接写“扇形面积”“半叶面积”。
+4. 严格输出纯 JSON。`;
+
+  function cleanMathText(str) {
+    if (!str || typeof str !== 'string') return str || '';
+    return str
+      .replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, '$1/$2')
+      .replace(/\\text\{([^{}]*)\}/g, '$1')
+      .replace(/\\mathrm\{([^{}]*)\}/g, '$1')
+      .replace(/\\times/g, '×')
+      .replace(/\\cdot/g, '×')
+      .replace(/\\div/g, '÷')
+      .replace(/\\pi/g, 'π')
+      .replace(/\\triangle/g, '△')
+      .replace(/\\angle/g, '∠')
+      .replace(/\\approx/g, '≈')
+      .replace(/\\neq/g, '≠')
+      .replace(/\\le/g, '≤')
+      .replace(/\\ge/g, '≥')
+      .replace(/\\pm/g, '±')
+      .replace(/\\circ/g, '°')
+      .replace(/\^\{?2\}?/g, '²')
+      .replace(/\^\{?3\}?/g, '³')
+      .replace(/_\{([^{}]+)\}/g, '<sub>$1</sub>')
+      .replace(/\$([^$]+)\$/g, '$1')
+      .replace(/\\([a-zA-Z]+)/g, '')
+      .replace(/\s{2,}/g, ' ');
+  }
 
   function sanitizeSvg(raw) {
     if (!raw || typeof raw !== 'string') {
@@ -61,19 +88,19 @@
       accentBg: raw.accentBg || '#eff6ff',
       summary: raw.summary || '由 AI 根据题目自动生成的交互动画解析',
       viewBox: '0 0 760 490',
-      problemHtml: raw.problemHtml || '（未识别到原题文字）',
+      problemHtml: cleanMathText(raw.problemHtml || '（未识别到原题文字）'),
       steps: (raw.steps || []).map((st, sIdx) => {
-        const safeSvg = sanitizeSvg(st.svg);
+        const safeSvg = cleanMathText(sanitizeSvg(st.svg)).replace(/<\/?sub>/g, '');
         return {
-          pill: st.pill || `${sIdx + 1}. 第${sIdx + 1}步`,
-          stageTitle: st.stageTitle || '动画演示',
-          stageHint: st.stageHint || '跟着步骤看懂思路',
-          badge: st.badge || `第 ${sIdx + 1} 步 / 共 ${(raw.steps || []).length} 步`,
-          heading: st.heading || '分步解析',
-          talk: st.talk || '',
-          speech: st.speech || (st.heading || ''),
-          formulas: Array.isArray(st.formulas) ? st.formulas : [],
-          tip: st.tip || '💡 仔细观察图形和数字的对应关系！',
+          pill: cleanMathText(st.pill || `${sIdx + 1}. 第${sIdx + 1}步`),
+          stageTitle: cleanMathText(st.stageTitle || '动画演示'),
+          stageHint: cleanMathText(st.stageHint || '跟着步骤看懂思路'),
+          badge: cleanMathText(st.badge || `第 ${sIdx + 1} 步 / 共 ${(raw.steps || []).length} 步`),
+          heading: cleanMathText(st.heading || '分步解析'),
+          talk: cleanMathText(st.talk || ''),
+          speech: cleanMathText(st.speech || (st.heading || '')).replace(/<[^>]+>/g, ''),
+          formulas: Array.isArray(st.formulas) ? st.formulas.map(cleanMathText) : [],
+          tip: cleanMathText(st.tip || '💡 仔细观察图形和数字的对应关系！'),
           draw(svg) {
             svg.innerHTML = safeSvg;
           }
