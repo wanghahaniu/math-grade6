@@ -176,11 +176,11 @@
           'Content-Type': 'application/json',
           'X-Access-Password': password
         },
-        body: JSON.stringify({ model: model || 'gemini-3.8-flash', payload })
+        body: JSON.stringify({ model: model || 'gemini-3.5-flash-lite', payload })
       });
     } else {
       if (!apiKey) throw new Error('请先填入你的 Gemini API Key');
-      const m = model || 'gemini-3.8-flash';
+      const m = model || 'gemini-3.5-flash-lite';
       const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(m)}:generateContent?key=${encodeURIComponent(apiKey)}`;
       resp = await fetch(url, {
         method: 'POST',
@@ -419,8 +419,8 @@
               <div class="diy-field">
                 <label>模型选择</label>
                 <select id="diyModel">
-                  <option value="gemini-3.8-flash">gemini-3.8-flash（推荐：识图准、动画精致）</option>
-                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（极速省额度）</option>
+                  <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite（推荐：极速识图、秒出动画）</option>
+                  <option value="gemini-3.8-flash">gemini-3.8-flash（深度推理）</option>
                 </select>
               </div>
             </div>
