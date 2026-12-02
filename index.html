@@ -494,11 +494,84 @@
     animation: sprayGrow .65s cubic-bezier(.22,1,.36,1) forwards;
   }
   @keyframes sprayGrow { from { transform: scale(0.06); opacity: 0.15; } to { transform: scale(1); opacity: 1; } }
+
+  /* Mobile Responsive Adaptation */
+  .mobile-menu-btn, .mobile-diy-btn { display: none; }
+  .sidebar-mask {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.45);
+    z-index: 999;
+  }
+  @media (max-width: 900px) {
+    body { height: auto; min-height: 100vh; overflow: auto; }
+    .workspace { height: auto; min-height: 100vh; }
+    aside.sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: 280px;
+      z-index: 1000;
+      transform: translateX(-105%);
+      transition: transform .25s ease;
+      box-shadow: 12px 0 30px rgba(15, 23, 42, 0.18);
+    }
+    aside.sidebar.mobile-open { transform: translateX(0); }
+    .sidebar-mask.open { display: block; }
+    .mobile-menu-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--ink);
+      padding: 6px 11px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .mobile-diy-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      border: none;
+      background: linear-gradient(135deg, #2563eb 0%, #7c3aed 100%);
+      color: #fff;
+      padding: 6px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    header.topbar { padding: 10px 12px; gap: 8px; }
+    .top-title h2 { font-size: 15.5px; }
+    main.content {
+      grid-template-columns: 1fr;
+      padding: 10px 12px;
+      gap: 12px;
+      flex: none;
+    }
+    .stage-body { padding: 8px; }
+    svg#scene { max-height: 360px; height: auto; }
+    .explain-body { overflow-y: visible; padding: 14px; }
+    footer.bottombar {
+      position: sticky;
+      bottom: 0;
+      padding: 10px 12px;
+      justify-content: center;
+      z-index: 20;
+    }
+    .shortcuts { display: none; }
+    .controls { width: 100%; justify-content: space-between; }
+    .btn { padding: 9px 14px; font-size: 13.5px; flex: 1; text-align: center; }
+  }
 </style>
 </head>
 <body>
 
-<aside class="sidebar">
+<div class="sidebar-mask" id="sidebarMask" onclick="toggleMobileSidebar(false)"></div>
+<aside class="sidebar" id="sidebar">
   <div class="brand">
     <span class="brand-badge">✨ 六年级互动动画题库</span>
     <h1>康宜的数学难题课</h1>
@@ -517,8 +590,10 @@
 <div class="workspace">
   <header class="topbar">
     <div class="top-title">
+      <button class="mobile-menu-btn" onclick="toggleMobileSidebar(true)">☰ 题库</button>
       <h2 id="probHeading">加载中...</h2>
       <span class="top-tag" id="probTag"></span>
+      <button class="mobile-diy-btn" onclick="openDiyModal()">📷 拍题</button>
     </div>
     <div class="step-pills" id="stepPills"></div>
     <button class="tts-btn" id="ttsBtn" onclick="toggleTTS()">🔇 语音朗读：关</button>
@@ -553,9 +628,9 @@
   </footer>
 </div>
 
-<script src="problems.js?v=6"></script>
-<script src="diy-generator.js?v=6"></script>
-<script src="share-export.js?v=6"></script>
+<script src="problems.js?v=7"></script>
+<script src="diy-generator.js?v=7"></script>
+<script src="share-export.js?v=7"></script>
 <script>
 const PROBLEMS = window.MATH_PROBLEMS || [];
 let activeCategory = '全部';
@@ -626,11 +701,20 @@ function setCategory(cat) {
   renderSidebar();
 }
 
+function toggleMobileSidebar(open) {
+  const sb = document.getElementById('sidebar');
+  const mask = document.getElementById('sidebarMask');
+  if (!sb || !mask) return;
+  sb.classList.toggle('mobile-open', open);
+  mask.classList.toggle('open', open);
+}
+
 function selectProblem(idx) {
   currentProblemIndex = idx;
   currentStep = 0;
   currentMode = null;
   currentLabValue = null;
+  toggleMobileSidebar(false);
   renderSidebar();
   renderCurrentStep(true);
 }

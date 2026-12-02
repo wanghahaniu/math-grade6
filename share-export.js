@@ -215,7 +215,7 @@ go(0);
     });
   }
 
-  async function exportProblemVideo(prob, onProgress) {
+  async function exportProblemVideo(prob, onProgress, useMic) {
     if (typeof MediaRecorder === 'undefined') {
       throw new Error('当前浏览器不支持视频录制，请改用「导出独立动态网页」或「复制分享链接」');
     }
@@ -224,39 +224,145 @@ go(0);
     canvas.height = 720;
     const ctx = canvas.getContext('2d');
 
-    const mimeCandidates = ['video/mp4;codecs=avc1', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm'];
+    // 音频轨：支持柔和翻页提示音 + 可选麦克风同步配音
+    let audioCtx = null;
+    let micStream = null;
+    let audioDest = null;
+    function playChime(freq = 660) {
+      if (!audioCtx || !audioDest) return;
+      try {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.08, audioCtx.currentTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(audioDest);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.38);
+      } catch {}
+    }
+
+    const canvasStream = canvas.captureStream(30);
+    const tracks = [...canvasStream.getVideoTracks()];
+
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) {
+        audioCtx = new AC();
+        audioDest = audioCtx.createMediaStreamDestination();
+        if (useMic && navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          const micSource = audioCtx.createMediaStreamSource(micStream);
+          micSource.connect(audioDest);
+        }
+        tracks.push(...audioDest.stream.getAudioTracks());
+      }
+    } catch (e) {
+      if (useMic) throw new Error('无法开启麦克风权限，请允许浏览器使用麦克风或取消勾选配音后重试');
+    }
+
+    const combinedStream = new MediaStream(tracks);
+    const mimeCandidates = ['video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'];
     const mimeType = mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || '';
     const ext = mimeType.includes('mp4') ? 'mp4' : 'webm';
 
-    const stream = canvas.captureStream(30);
-    const recorder = new MediaRecorder(stream, mimeType ? { mimeType, videoBitsPerSecond: 2500000 } : undefined);
+    const recorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: 2500000 } : undefined);
     const chunks = [];
     recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
 
     const donePromise = new Promise(resolve => {
-      recorder.onstop = () => resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
+      recorder.onstop = () => {
+        if (micStream) micStream.getTracks().forEach(t => t.stop());
+        if (audioCtx) audioCtx.close().catch(() => {});
+        resolve(new Blob(chunks, { type: mimeType || 'video/webm' }));
+      };
     });
 
     recorder.start();
     const steps = prob.steps || [];
 
+    // ===== 开场原题封面（3.2 秒，节奏舒缓让孩子先看清原题） =====
+    const introFrames = 96; // 30fps * 3.2s
+    const problemPlain = stripHtml(prob.problemHtml);
+    if (onProgress) onProgress(`正在录制开场原题页...${useMic ? '（可以开始朗读题目啦）' : ''}`);
+    playChime(523);
+    for (let f = 0; f < introFrames; f++) {
+      const alpha = Math.min(1, f / 24);
+      ctx.fillStyle = '#eff6ff';
+      ctx.fillRect(0, 0, 1280, 720);
+      ctx.save();
+      ctx.globalAlpha = alpha;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.roundRect(100, 86, 1080, 548, 28);
+      ctx.fill();
+      ctx.strokeStyle = '#bfdbfe';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.fillStyle = '#2563eb';
+      ctx.beginPath();
+      ctx.roundRect(510, 126, 260, 42, 21);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('✨ 六年级数学动画课', 640, 154);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 40px "Microsoft YaHei", sans-serif';
+      ctx.fillText(`${prob.icon || '✨'} ${prob.title || '数学动画讲解'}`, 640, 224);
+      ctx.textAlign = 'left';
+
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.roundRect(156, 266, 968, 260, 18);
+      ctx.fill();
+      ctx.strokeStyle = '#e2e8f0';
+      ctx.stroke();
+
+      ctx.fillStyle = '#2563eb';
+      ctx.font = 'bold 22px "Microsoft YaHei", sans-serif';
+      ctx.fillText('📖 原题回顾：', 188, 308);
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '24px "Microsoft YaHei", sans-serif';
+      wrapText(ctx, problemPlain, 188, 354, 904, 40, 4);
+
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 20px "Microsoft YaHei", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`共 ${steps.length} 步动画拆解 · 马上开始 →`, 640, 586);
+      ctx.textAlign = 'left';
+      ctx.restore();
+
+      const pct = ((f + 1) / (introFrames + steps.length * 165)) * 1280;
+      ctx.fillStyle = '#2563eb';
+      ctx.fillRect(0, 712, pct, 8);
+      await new Promise(r => setTimeout(r, 33));
+    }
+
+    // ===== 逐步骤录制（每步 5.5 秒，前 0.9 秒淡入） =====
+    const stepFrames = 165; // 30fps * 5.5s
+    const totalAllFrames = introFrames + steps.length * stepFrames;
     for (let idx = 0; idx < steps.length; idx++) {
       const st = steps[idx];
-      if (onProgress) onProgress(`正在录制第 ${idx + 1} / ${steps.length} 步动画画面...`);
+      const speechTip = useMic && st.speech ? `\n🎙️ 提词器：${st.speech}` : '';
+      if (onProgress) onProgress(`正在录制第 ${idx + 1} / ${steps.length} 步...${speechTip}`);
+      playChime(660 + idx * 55);
       const svgImg = await svgFragmentToImage(st.svg);
       const talkPlain = stripHtml(st.talk);
       const formulasPlain = (st.formulas || []).map(stripHtml);
       const tipPlain = stripHtml(st.tip);
 
-      // 每步录制 3.6 秒（前 0.5 秒淡入过渡）
-      const totalFrames = 108; // 30fps * 3.6s
-      for (let f = 0; f < totalFrames; f++) {
-        const alpha = Math.min(1, f / 15);
-        // Background
+      for (let f = 0; f < stepFrames; f++) {
+        const alpha = Math.min(1, f / 26);
         ctx.fillStyle = '#f4f7fb';
         ctx.fillRect(0, 0, 1280, 720);
 
-        // Top Bar
         ctx.fillStyle = '#ffffff';
         ctx.fillRect(0, 0, 1280, 72);
         ctx.fillStyle = '#e2e8f0';
@@ -265,7 +371,6 @@ go(0);
         ctx.font = 'bold 26px "Microsoft YaHei", sans-serif';
         ctx.fillText(`${prob.icon || '✨'} ${prob.title || '数学动画讲解'}`, 32, 46);
 
-        // Step Progress Pill
         ctx.fillStyle = '#2563eb';
         ctx.beginPath();
         ctx.roundRect(1020, 18, 226, 36, 18);
@@ -279,7 +384,6 @@ go(0);
         ctx.save();
         ctx.globalAlpha = alpha;
 
-        // Left Stage Card
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.roundRect(28, 94, 760, 594, 20);
@@ -296,7 +400,6 @@ go(0);
           ctx.drawImage(svgImg, 40, 156, 736, 474);
         }
 
-        // Right Explanation Card
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
         ctx.roundRect(808, 94, 444, 594, 20);
@@ -304,12 +407,10 @@ go(0);
         ctx.strokeStyle = '#cbd5e1';
         ctx.stroke();
 
-        // Heading
         ctx.fillStyle = '#0f172a';
         ctx.font = 'bold 23px "Microsoft YaHei", sans-serif';
         const hLines = wrapText(ctx, st.heading || '', 832, 140, 396, 32, 2);
 
-        // Talk box
         const talkY = 148 + hLines * 32;
         ctx.fillStyle = '#fffbeb';
         ctx.beginPath();
@@ -321,7 +422,6 @@ go(0);
         ctx.font = '18px "Microsoft YaHei", sans-serif';
         wrapText(ctx, talkPlain, 844, talkY + 32, 372, 28, 6);
 
-        // Formula box
         const fY = talkY + 206;
         ctx.fillStyle = '#f8fafc';
         ctx.beginPath();
@@ -335,7 +435,6 @@ go(0);
           wrapText(ctx, fl, 844, fY + 34 + fi * 38, 372, 26, 1);
         });
 
-        // Tip box
         const tY = Math.min(606, fY + 154);
         ctx.fillStyle = '#f0fdf4';
         ctx.beginPath();
@@ -347,8 +446,7 @@ go(0);
 
         ctx.restore();
 
-        // Progress bar at bottom
-        const pct = ((idx * totalFrames + f + 1) / (steps.length * totalFrames)) * 1280;
+        const pct = ((introFrames + idx * stepFrames + f + 1) / totalAllFrames) * 1280;
         ctx.fillStyle = '#2563eb';
         ctx.fillRect(0, 712, pct, 8);
 
@@ -421,10 +519,14 @@ go(0);
               <div class="share-ico">🎬</div>
               <div class="share-txt">
                 <b>导出高清讲解小视频 (.mp4 / .webm)</b>
-                <span>自动把每一步动画和大白话算式合成 1280×720 横屏视频（约 15 秒），发群直接播放！</span>
+                <span>带 3 秒原题开场 + 每步 5.5 秒舒缓节奏 + 翻页提示音（可勾选下方麦克风同步配音）</span>
               </div>
             </button>
-            <div class="share-msg" id="shareMsg"></div>
+            <label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#334155;padding:0 6px;cursor:pointer;user-select:none;">
+              <input type="checkbox" id="shareUseMic" style="width:16px;height:16px;accent-color:#2563eb" />
+              <span>🎙️ 录制视频时开启麦克风同步配音（录制时会弹出提词器，边念边录）</span>
+            </label>
+            <div class="share-msg" id="shareMsg" style="white-space:pre-line;"></div>
           </div>
           <div class="share-foot">
             <button class="share-json-link" id="btnShareJson">导出 .json 备份文件（供导入用）</button>
@@ -480,10 +582,11 @@ go(0);
 
     document.getElementById('btnShareVideo').onclick = async () => {
       const btn = document.getElementById('btnShareVideo');
+      const useMic = !!document.getElementById('shareUseMic')?.checked;
       btn.disabled = true;
       try {
-        setShareMsg('info', '🎬 正在后台自动录制每一步动画画面，大约需要 15 秒，请稍候...');
-        const { blob, ext } = await exportProblemVideo(raw, msg => setShareMsg('info', '🎬 ' + msg));
+        setShareMsg('info', `🎬 正在后台录制原题开场和每一步动画（约 ${Math.round(3.2 + (raw.steps?.length || 4) * 5.5)} 秒），请稍候...`);
+        const { blob, ext } = await exportProblemVideo(raw, msg => setShareMsg('info', '🎬 ' + msg), useMic);
         downloadBlob(blob, `${safeName}-动画讲解.${ext}`);
         setShareMsg('ok', `✅ 高清教学视频已下载（${safeName}-动画讲解.${ext}），可以直接发微信群播放！`);
       } catch (e) {
