@@ -1293,5 +1293,245 @@
     ]
   };
 
-  window.MATH_PROBLEMS = [Q1, Q2, Q3, Q4];
+  /* ==================== 第 5 题：半圆与 45° 旋转扇形阴影面积 ==================== */
+  const Q5 = {
+    id: 'q5-semicircle-sector45',
+    num: 5,
+    source: '精修几何 · 第19题',
+    title: '半圆与 45° 旋转扇形阴影面积',
+    category: '圆与扇形',
+    icon: '🌓',
+    accent: '#2563eb',
+    accentBg: '#eff6ff',
+    summary: '巧连辅助线 OD，把不规则阴影变成“大扇形 − 1/4圆 − 直角三角形”',
+    viewBox: '0 0 760 490',
+    altMethod: {
+      title: '等面积神奇转化法（大扇形面积 ＝ 整个半圆面积！）',
+      desc: '发现一个惊人的秘密：半径 12 cm 的 45° 大扇形，和半径 6 cm 的半圆面积一模一样大！',
+      steps: [
+        '大扇形 ABC 面积 = 45/360 × π × 12² = <span class="hl-blue">18π</span>（56.52 cm²）。',
+        '整个半圆面积 = 1/2 × π × 6² = <span class="hl-blue">18π</span>（56.52 cm²），两者竟然<b>完全相等</b>！',
+        '大扇形和半圆都包含中间那块“共同重叠区”，同时减去重叠区后：<b>右上角蓝色阴影 ＝ 左上角半圆里露出来的弓形空白</b>！',
+        '左上角弓形面积 = 1/4 圆 OAD（28.26） − 直角三角形 △AOD（18）= <span class="hl-green">10.26 cm²</span>！'
+      ]
+    },
+    quiz: {
+      question: '变式挑战：图形和旋转角度（45°）完全不变，只把直径 AB 从 12 cm 改成 <b>8 cm</b>（π 取 3.14），请问涂色阴影部分的面积是多少平方厘米？',
+      answer: '4.56',
+      unit: 'cm²',
+      hint: '半圆半径 r = 4 cm，直接用黄金结论：阴影 = 1/4 圆面积 − 等腰直角三角形面积 = 1/4 × 3.14 × 4² − 1/2 × 4 × 4！',
+      explain: '1/4 圆面积 = 1/4 × 3.14 × 16 = 12.56 cm²，三角形面积 = 4 × 4 ÷ 2 = 8 cm²，阴影 = 12.56 - 8 = 4.56 cm²！'
+    },
+    problemHtml: `19. 如图，以线段 <span class="hl-blue">AB</span> 为直径画一个半圆，已知 <b>AB = 12 cm</b>。以点 <span class="hl-orange">A</span> 为圆心、<b>AB</b> 为半径，将线段 AB 逆时针旋转 <b>45°</b> 至 AC，形成扇形 ABC。求图中涂色阴影部分的面积。（π 取 3.14）`,
+    steps: [
+      {
+        pill: '1. 认清两个圆心',
+        stageTitle: '千万别搞混！图里藏着两个不同的圆心和半径',
+        stageHint: '半圆圆心在 AB 中点 O（r=6），大扇形圆心在点 A（R=12）',
+        badge: '第 1 步 / 共 5 步 · 精准读图防踩坑',
+        heading: '一眼分清两个主角：半圆圆心在 O，大扇形圆心在 A！',
+        talk: '这道几何题最容易做错的地方，就是把两个圆心搞混！我们先把两个主角标清楚：<br>• <strong>半圆</strong>：直径 AB = 12 cm，所以圆心是中点 <span class="hl-blue">O</span>，半径 <strong>r = 6 cm</strong>。<br>• <strong>大扇形 ABC</strong>：以 <span class="hl-orange">A</span> 为圆心，半径 <strong>R = AB = 12 cm</strong>，圆心角 <strong>45°</strong>。<br>• 要求的<span class="hl-blue">蓝色阴影</span> = 大扇形 ABC 露在半圆外面的那一块！',
+        speech: '第一步，先精准读图，分清两个圆心！半圆的圆心在AB中点O，半径是6厘米；大扇形ABC的圆心在点A，半径是12厘米，角度是45度。我们要算的蓝色阴影，就是大扇形露在半圆外面的那一块！',
+        formulas: [
+          `半圆：圆心 <span class="hl-blue">O</span>，半径 r = 12 ÷ 2 = <span class="hl-blue">6 cm</span>`,
+          `大扇形 ABC：圆心 <span class="hl-orange">A</span>，半径 R = <span class="hl-orange">12 cm</span>，角度 45°`
+        ],
+        tip: '💡 <strong>几何第一铁律</strong>：题目里只要出现不止一条圆弧，第一件事就是用不同颜色标出各自的<strong>圆心和半径</strong>！',
+        draw(svg) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">精准还原原图：半圆（圆心 O）＋ 45° 大扇形（圆心 A）</text>
+            <!-- Semicircle -->
+            <path d="M 220 390 A 144 144 0 0 1 508 390 Z" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+            <!-- Exact Shaded Region -->
+            <path class="pop-in" d="M 364 246 L 423.65 186.35 A 288 288 0 0 1 508 390 A 144 144 0 0 0 364 246 Z" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+            <!-- Radius AC -->
+            <line x1="220" y1="390" x2="423.65" y2="186.35" stroke="#1e293b" stroke-width="3"/>
+            <!-- Angle 45 arc -->
+            <path d="M 272 390 A 52 52 0 0 0 256.8 353.2" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+            <text x="282" y="374" font-size="16" font-weight="800" fill="#ea580c">45°</text>
+            <!-- Center O -->
+            <circle cx="364" cy="390" r="5" fill="#2563eb"/>
+            <text x="364" y="418" text-anchor="middle" font-size="17" font-weight="800" fill="#2563eb">O（中点）</text>
+            <!-- Points A, B, C -->
+            <circle cx="220" cy="390" r="5" fill="#ea580c"/>
+            <text x="200" y="400" text-anchor="middle" font-size="20" font-weight="900" fill="#ea580c">A</text>
+            <text x="526" y="400" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b">B</text>
+            <text x="436" y="176" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b">C</text>
+            <!-- Dimension -->
+            <text x="364" y="454" text-anchor="middle" font-size="18" font-weight="800" fill="#2563eb">AB = 12 cm（OA = OB = 6 cm）</text>
+          `;
+        }
+      },
+      {
+        pill: '2. 连辅助线 OD',
+        stageTitle: '神来之笔：连接圆心 O 和交点 D，奇迹立刻出现！',
+        stageHint: '因为 OA = OD = 6 cm，所以 △AOD 是等腰直角三角形！',
+        badge: '第 2 步 / 共 5 步 · 关键辅助线',
+        heading: '连上半径 OD，交点 D 刚好在圆心 O 的正上方！',
+        talk: '阴影的边界不规则，怎么办？找 AC 和半圆的交点，叫它 <strong>D</strong>，把圆心 <strong>O</strong> 和 <strong>D</strong> 连起来！<br>仔细看三角形 <strong>△AOD</strong>：<br>• OA 和 OD 都是半圆的半径（都是 6 cm），所以它是<strong>等腰三角形</strong>！<br>• 既然 ∠OAD = 45°，另一个底角 ∠ODA 也一定是 <strong>45°</strong>！<br>• 剩下的顶角 ∠AOD = 180° - 45° - 45° = <span class="hl-orange">90°（直角！）</span>',
+        speech: '第二步，画一条神来之笔辅助线！把半圆圆心O和交点D连起来。因为OA和OD都是6厘米半径，所以三角形AOD是等腰三角形，两个底角都是45度，顶角AOD正好是90度直角！',
+        formulas: [
+          `OA = OD = 6 cm  ⇒  ∠ODA = ∠OAD = 45°`,
+          `∠AOD = 180° - 45° - 45° = <span class="hl-orange">90°</span>（OD ⊥ AB！）`
+        ],
+        tip: '💡 <strong>圆题万能口诀</strong>：看到圆弧上有交点 D，二话不说<strong>“连圆心和交点”</strong>，90% 的难题一连就通！',
+        draw(svg, ctx) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">连接 O 和交点 D：因为 OA = OD，推出 ∠AOD = 90°！</text>
+            <path d="M 220 390 A 144 144 0 0 1 508 390 Z" fill="#ffffff" stroke="#334155" stroke-width="3"/>
+            <path d="M 364 246 L 423.65 186.35 A 288 288 0 0 1 508 390 A 144 144 0 0 0 364 246 Z" fill="#93c5fd" fill-opacity="0.55" stroke="#2563eb" stroke-width="2.5"/>
+            <line x1="220" y1="390" x2="423.65" y2="186.35" stroke="#1e293b" stroke-width="3"/>
+            <!-- Highlight Triangle AOD -->
+            <path id="triAOD" d="M 220 390 L 364 390 L 364 246 Z" fill="#fed7aa" fill-opacity="0.55" opacity="${ctx.animate ? 0 : 1}"/>
+            <!-- Auxiliary Line OD -->
+            <line id="lineOD" x1="364" y1="390" x2="364" y2="246" stroke="#ea580c" stroke-width="4" stroke-dasharray="7 5"/>
+            <!-- Right angle mark -->
+            <polyline points="348,390 348,374 364,374" fill="none" stroke="#ea580c" stroke-width="2.5"/>
+            <text x="330" y="366" font-size="15" font-weight="900" fill="#c2410c">90°</text>
+            <text x="275" y="375" font-size="15" font-weight="800" fill="#c2410c">45°</text>
+            <text x="342" y="294" font-size="15" font-weight="800" fill="#c2410c">45°</text>
+            <text x="378" y="325" font-size="16" font-weight="800" fill="#ea580c">r = 6</text>
+            <text x="292" y="414" text-anchor="middle" font-size="16" font-weight="800" fill="#ea580c">r = 6</text>
+            <!-- Labels -->
+            <circle cx="364" cy="246" r="6" fill="#ea580c"/>
+            <text x="352" y="232" text-anchor="middle" font-size="20" font-weight="900" fill="#ea580c">D</text>
+            <circle cx="364" cy="390" r="5" fill="#2563eb"/>
+            <text x="364" y="418" text-anchor="middle" font-size="18" font-weight="900" fill="#2563eb">O</text>
+            <text x="200" y="400" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b">A</text>
+            <text x="526" y="400" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b">B</text>
+            <text x="436" y="176" text-anchor="middle" font-size="20" font-weight="900" fill="#1e293b">C</text>
+          `;
+          if (!ctx.animate) return;
+          ctx.later(() => {
+            const el = svg.querySelector('#triAOD');
+            if (el) { el.setAttribute('opacity', '1'); el.classList.add('fade-in'); }
+          }, 350);
+        }
+      },
+      {
+        pill: '3. 拆解空白重叠区',
+        stageTitle: '空白重叠区被 OD 一刀切成两块超好算的规则图形！',
+        stageHint: '左边是直角三角形 △AOD，右边是四分之一圆 ODB',
+        badge: '第 3 步 / 共 5 步 · 拆分重叠空白',
+        heading: '大扇形里的空白部分 ＝ 橙色三角形 ＋ 绿色 1/4 圆！',
+        talk: '你看！大扇形 ABC 里面，除了我们要的蓝色阴影，剩下的空白部分被 OD 一刀切成了两块最简单的图形：<br>• <strong>左块（橙色）</strong>：直角三角形 △AOD，底 6 cm、高 6 cm ⇒ <strong>6 × 6 ÷ 2 = 18 cm²</strong><br>• <strong>右块（绿色）</strong>：圆心角 90° 的 1/4 圆 ODB，半径 6 cm ⇒ <strong>1/4 × 3.14 × 6² = 28.26 cm²</strong>',
+        speech: '第三步，把大扇形里的空白部分拆成两块算。左边橙色直角三角形AOD，面积是6乘6除以2等于18平方厘米；右边绿色四分之一圆ODB，面积是四分之一乘3.14乘6的平方等于28.26平方厘米。',
+        formulas: [
+          `<span class="hl-orange">△AOD 面积</span> = 6 × 6 ÷ 2 = <span class="hl-orange">18 cm²</span>`,
+          `<span class="hl-green">1/4 圆 ODB 面积</span> = 1/4 × 3.14 × 6² = <span class="hl-green">28.26 cm²</span>`,
+          `空白重叠总面积 = 18 + 28.26 = 46.26 cm²`
+        ],
+        tip: '🎯 <strong>太爽了</strong>：原本歪歪扭扭的空白区域，画一条 OD 后全部变成了小学五年级就会算的三角形和 1/4 圆！',
+        draw(svg) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">大扇形 ABC ＝ 橙色三角形 ＋ 绿色 1/4 圆 ＋ 蓝色阴影</text>
+            <path d="M 220 390 A 144 144 0 0 1 508 390 Z" fill="#ffffff" stroke="#94a3b8" stroke-width="2" stroke-dasharray="5 4"/>
+            <!-- Orange Triangle AOD -->
+            <path class="pop-in" d="M 220 390 L 364 390 L 364 246 Z" fill="#fb923c" fill-opacity="0.72" stroke="#c2410c" stroke-width="2.5"/>
+            <text x="316" y="356" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">18 cm²</text>
+            <!-- Green Quarter Circle ODB -->
+            <path class="pop-in" d="M 364 390 L 364 246 A 144 144 0 0 1 508 390 Z" fill="#4ade80" fill-opacity="0.65" stroke="#15803d" stroke-width="2.5"/>
+            <text x="424" y="346" text-anchor="middle" font-size="18" font-weight="900" fill="#14532d">28.26 cm²</text>
+            <!-- Blue Shaded -->
+            <path d="M 364 246 L 423.65 186.35 A 288 288 0 0 1 508 390 A 144 144 0 0 0 364 246 Z" fill="#3b82f6" fill-opacity="0.78" stroke="#1d4ed8" stroke-width="3"/>
+            <text x="424" y="246" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">阴影 = ?</text>
+            <!-- Labels -->
+            <text x="200" y="400" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">A</text>
+            <text x="364" y="418" text-anchor="middle" font-size="18" font-weight="900" fill="#1e293b">O</text>
+            <text x="526" y="400" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">B</text>
+            <text x="352" y="232" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">D</text>
+            <text x="436" y="176" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">C</text>
+          `;
+        }
+      },
+      {
+        pill: '4. 大扇形一减出答案',
+        stageTitle: '算出大扇形 ABC = 56.52 cm²，减去两块空白立刻出答案！',
+        stageHint: '45° 刚好是整圆 360° 的 1/8',
+        badge: '第 4 步 / 共 5 步 · 最终作差求阴影',
+        heading: '56.52 − 28.26 − 18 ＝ 10.26 cm²！',
+        talk: '最后算出大扇形 ABC 的总面积：<br>圆心角 45° 正好是 360° 的 <strong>1/8</strong>，半径 R = 12 cm：<br><strong>大扇形面积 = 1/8 × 3.14 × 12² = 1/8 × 3.14 × 144 = 18 × 3.14 = 56.52 cm²</strong>。<br>减掉里面的两块空白：<strong>56.52 − 46.26 = <span class="hl-green">10.26 cm²</span></strong>！',
+        speech: '第四步，算出大扇形ABC的面积。45度是360度的八分之一，八分之一乘3.14乘12的平方等于56.52平方厘米。再用56.52减去空白重叠区的46.26，最后得出涂色阴影面积等于10.26平方厘米！',
+        formulas: [
+          `大扇形 ABC = 45/360 × 3.14 × 12² = 1/8 × 3.14 × 144 = <span class="hl-blue">56.52 cm²</span>`,
+          `<span class="hl-green">阴影面积</span> = 56.52 - 18 - 28.26 = <span class="hl-green">10.26 cm²</span>`
+        ],
+        tip: '✅ <strong>巧算发现</strong>：56.52 减去 28.26 刚好还剩 28.26，再减 18 立刻心算出 <strong>10.26 cm²</strong>！',
+        draw(svg) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="46" text-anchor="middle" font-size="21" font-weight="900" fill="#15803d">🎉 最终结果：涂色阴影面积 ＝ 10.26 cm²</text>
+            <!-- Visual Equation -->
+            <g transform="translate(55, 84)">
+              <rect x="0" y="0" width="195" height="170" rx="18" fill="#eff6ff" stroke="#3b82f6" stroke-width="2.5"/>
+              <text x="97" y="34" text-anchor="middle" font-size="16" font-weight="800" fill="#1d4ed8">45° 大扇形 ABC</text>
+              <text x="97" y="96" text-anchor="middle" font-size="30" font-weight="900" fill="#2563eb">56.52</text>
+              <text x="97" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">1/8 × 3.14 × 12²</text>
+
+              <text x="220" y="96" text-anchor="middle" font-size="32" font-weight="900" fill="#64748b">－</text>
+
+              <rect x="245" y="0" width="180" height="170" rx="18" fill="#f0fdf4" stroke="#22c55e" stroke-width="2.5"/>
+              <text x="335" y="34" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">1/4 圆 ODB</text>
+              <text x="335" y="96" text-anchor="middle" font-size="30" font-weight="900" fill="#16a34a">28.26</text>
+              <text x="335" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">1/4 × 3.14 × 6²</text>
+
+              <text x="450" y="96" text-anchor="middle" font-size="32" font-weight="900" fill="#64748b">－</text>
+
+              <rect x="475" y="0" width="175" height="170" rx="18" fill="#fff7ed" stroke="#fb923c" stroke-width="2.5"/>
+              <text x="562" y="34" text-anchor="middle" font-size="16" font-weight="800" fill="#c2410c">直角 △AOD</text>
+              <text x="562" y="96" text-anchor="middle" font-size="30" font-weight="900" fill="#ea580c">18</text>
+              <text x="562" y="136" text-anchor="middle" font-size="14" font-weight="700" fill="#475569">6 × 6 ÷ 2</text>
+            </g>
+
+            <!-- Final Answer Banner -->
+            <rect x="130" y="300" width="500" height="115" rx="22" fill="#f0fdf4" stroke="#22c55e" stroke-width="3"/>
+            <text x="380" y="350" text-anchor="middle" font-size="22" font-weight="800" fill="#166534">56.52 － 28.26 － 18</text>
+            <text x="380" y="395" text-anchor="middle" font-size="32" font-weight="900" fill="#15803d">＝ 10.26 cm² ✓</text>
+          `;
+        }
+      },
+      {
+        pill: '5. 等面积大招总结',
+        stageTitle: '压轴秒杀大招：原来阴影和左上角空白弓形一模一样大！',
+        stageHint: '记住这个经典模型，以后 5 秒出答案',
+        badge: '第 5 步 / 共 5 步 · 举一反三大招',
+        heading: '记住这个经典母题，换任何边长都能 5 秒秒杀！',
+        talk: '点开下方<strong>「🔀 第二种思路」</strong>看看更绝的秒杀法：大扇形 ABC（56.52）和整个半圆（56.52）面积竟然<strong>完全相等</strong>！<br>所以把公共重叠区去掉后，右上角的蓝色阴影刚好等于左上角的那个小弓形（1/4 圆 − 等腰直角三角形）！<br><strong>万能公式</strong>：以后看到“半圆 + 45° 旋转扇形”，阴影面积永远等于 <strong>0.285 × r²</strong>（6² × 0.285 = 36 × 0.285 = <strong>10.26</strong>）！',
+        speech: '最后一步总结秒杀大招！大扇形和整个半圆面积完全相等，所以右上角阴影正好等于左上角弓形面积，永远等于0.285乘以半圆半径的平方。记住这个经典模型，再做一下下面的变式小测巩固吧！',
+        formulas: [
+          `万能模型：阴影面积 = 1/4 × π × r² - 1/2 × r² = <span class="hl-green">0.285 × r²</span>`,
+          `代入 r = 6：0.285 × 36 = <span class="hl-green">10.26 cm² ✓</span>`
+        ],
+        tip: '🏆 <strong>康宜专属几何口诀</strong>：圆弧相交连圆心，45° 遇半径必出等腰直角；扇形半圆一样大，阴影秒变小弓形！',
+        draw(svg) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">等面积转化可视化：两块彩色弓形面积 100% 相等！</text>
+            <path d="M 220 390 A 144 144 0 0 1 508 390 Z" fill="#f8fafc" stroke="#334155" stroke-width="3"/>
+            <!-- Left top lune (equal area!) -->
+            <path class="pop-in" d="M 220 390 A 144 144 0 0 1 364 246 L 220 390 Z" fill="#86efac" stroke="#16a34a" stroke-width="3"/>
+            <text x="268" y="302" text-anchor="middle" font-size="16" font-weight="900" fill="#14532d">10.26 cm²</text>
+            <!-- Right top shaded -->
+            <path class="pop-in" d="M 364 246 L 423.65 186.35 A 288 288 0 0 1 508 390 A 144 144 0 0 0 364 246 Z" fill="#93c5fd" stroke="#2563eb" stroke-width="3"/>
+            <text x="424" y="246" text-anchor="middle" font-size="16" font-weight="900" fill="#1e3a8a">10.26 cm²</text>
+            <!-- Equal arrow -->
+            <path d="M 285 270 Q 345 190 400 220" fill="none" stroke="#ea580c" stroke-width="3" stroke-dasharray="6 4"/>
+            <rect x="295" y="176" width="106" height="32" rx="16" fill="#fff7ed" stroke="#fb923c" stroke-width="2"/>
+            <text x="348" y="198" text-anchor="middle" font-size="14.5" font-weight="900" fill="#c2410c">面积相等！</text>
+            <line x1="220" y1="390" x2="423.65" y2="186.35" stroke="#1e293b" stroke-width="2.5"/>
+            <text x="200" y="400" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">A</text>
+            <text x="526" y="400" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">B</text>
+            <text x="352" y="232" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">D</text>
+            <text x="436" y="176" text-anchor="middle" font-size="19" font-weight="900" fill="#1e293b">C</text>
+            <text x="380" y="450" text-anchor="middle" font-size="17" font-weight="800" fill="#15803d">大扇形(18π) ＝ 整个半圆(18π)  ⇒  同时减去中间空白，左右两块相等！</text>
+          `;
+        }
+      }
+    ]
+  };
+
+  window.MATH_PROBLEMS = [Q1, Q2, Q3, Q4, Q5];
 })();
