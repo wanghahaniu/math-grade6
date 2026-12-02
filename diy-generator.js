@@ -4,6 +4,16 @@
   const DEFAULT_PROXY_URL = 'https://math-diy.tantud40.workers.dev';
   const STORAGE_KEY_PROBLEMS = 'kangyi_math_diy_problems_v1';
   const STORAGE_KEY_CONFIG = 'kangyi_math_diy_config_v1';
+  const STORAGE_KEY_OWNERS = 'kangyi_math_owned_tokens_v1';
+
+  function loadOwnerTokens() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_KEY_OWNERS) || '{}'); } catch { return {}; }
+  }
+  function saveOwnerToken(id, token) {
+    const map = loadOwnerTokens();
+    map[id] = token;
+    localStorage.setItem(STORAGE_KEY_OWNERS, JSON.stringify(map));
+  }
 
   const SYSTEM_PROMPT = `你是小学六年级数学动画老师，擅长把抽象难题拆解成孩子一看就懂的分步交互动画与大白话讲解。
 请仔细阅读用户提供的题目图片（或文字），严格返回合法的 JSON（不要输出 Markdown 代码块标记以外的多余说明），格式如下：
@@ -317,13 +327,66 @@
     input.click();
   }
 
-  function deleteDiyProblem(id) {
+  async function deleteDiyProblem(id) {
+    const target = (window.MATH_PROBLEMS || []).find(p => p.id === id);
+    if (!target) return;
+
+    const isCloud = !!target.isCloudShared || (target.source && target.source.includes('分享'));
+    if (!confirm(isCloud ? `确定要删除「${target.title}」吗？（将同时从家长公共题库中移除）` : `确定要删除本地题目「${target.title}」吗？`)) {
+      return;
+    }
+
+    // 如果是已分享到云端的题，同步请求 Cloudflare Worker 删除
+    if (isCloud && DEFAULT_PROXY_URL) {
+      const owners = loadOwnerTokens();
+      const ownerToken = owners[id] || '';
+      const cfg = loadConfig();
+      let pwd = cfg.password || '';
+      if (!ownerToken && !pwd) {
+        pwd = prompt('请输入管理员密码以删除此共享题：') || '';
+        if (!pwd) return;
+      }
+      try {
+        const base = DEFAULT_PROXY_URL.replace(/\/+$/, '');
+        const resp = await fetch(base + '/shared', {
+          method: 'DELETE',
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Access-Password': pwd
+          },
+          body: JSON.stringify({ id, ownerToken })
+        });
+        const res = await resp.json().catch(() => ({}));
+        if (!resp.ok) {
+          if (resp.status === 403) {
+            const retryPwd = prompt('仅分享人本人或管理员可删除，请输入管理员密码：') || '';
+            if (!retryPwd) return;
+            const r2 = await fetch(base + '/shared', {
+              method: 'DELETE',
+              headers: { 'Content-Type': 'application/json', 'X-Access-Password': retryPwd },
+              body: JSON.stringify({ id, ownerToken })
+            });
+            const d2 = await r2.json().catch(() => ({}));
+            if (!r2.ok) { alert('删除失败：' + (d2.error || r2.status)); return; }
+          } else {
+            alert('云端删除失败：' + (res.error || resp.status));
+            return;
+          }
+        }
+      } catch (e) {
+        alert('网络错误，云端删除失败：' + e.message);
+        return;
+      }
+    }
+
     const saved = loadSavedRawProblems().filter(p => p.id !== id);
     saveRawProblems(saved);
+    if (Array.isArray(window.__SHARED_RAW_LIST)) {
+      window.__SHARED_RAW_LIST = window.__SHARED_RAW_LIST.filter(p => p.id !== id);
+    }
     const idx = window.MATH_PROBLEMS.findIndex(p => p.id === id);
     if (idx !== -1) {
       window.MATH_PROBLEMS.splice(idx, 1);
-      // 重排编号
       window.MATH_PROBLEMS.forEach((p, i) => { p.num = i + 1; });
       if (typeof window.onDiyProblemsUpdated === 'function') {
         window.onDiyProblemsUpdated(Math.max(0, idx - 1));
@@ -676,6 +739,8 @@
           extraText
         });
         generated.id = 'diy-' + Date.now();
+        generated.ownerToken = 'own-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+        saveOwnerToken(generated.id, generated.ownerToken);
         generated.shareMode = currentShareMode;
         generated.author = currentShareMode === 'named' ? authorName : (currentShareMode === 'anon' ? '热心家长' : '');
         generated.createdAt = new Date().toISOString();

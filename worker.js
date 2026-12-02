@@ -7,7 +7,7 @@
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, X-Access-Password'
 };
 
@@ -28,10 +28,64 @@ export default {
         });
       }
       const data = (await env.SHARED_KV.get('problems_list')) || '[]';
-      return new Response(data, {
-        status: 200,
-        headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
-      });
+      // 对外隐藏每条记录的 ownerToken，防止他人冒充分享人删除
+      try {
+        const safeList = JSON.parse(data).map(({ ownerToken, ...rest }) => rest);
+        return new Response(JSON.stringify(safeList), {
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      } catch {
+        return new Response(data, {
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
+    // ===== 2b. 公共共享题库：DELETE /shared（管理员凭密码 或 分享人凭 ownerToken 删除） =====
+    if (url.pathname === '/shared' && request.method === 'DELETE') {
+      if (!env.SHARED_KV) {
+        return new Response(JSON.stringify({ error: '尚未绑定 SHARED_KV' }), {
+          status: 400,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      }
+      try {
+        const body = await request.json();
+        const targetId = body.id;
+        const ownerToken = body.ownerToken || '';
+        const pwd = request.headers.get('X-Access-Password') || '';
+        const isAdmin = !!(env.ACCESS_PASSWORD && pwd === env.ACCESS_PASSWORD);
+
+        const raw = (await env.SHARED_KV.get('problems_list')) || '[]';
+        const list = JSON.parse(raw);
+        const found = list.find(p => p.id === targetId);
+        if (!found) {
+          return new Response(JSON.stringify({ ok: true, msg: '题目已不存在' }), {
+            status: 200,
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+          });
+        }
+        const isOwner = !!(found.ownerToken && ownerToken && found.ownerToken === ownerToken);
+        if (!isAdmin && !isOwner) {
+          return new Response(JSON.stringify({ error: '无权删除：仅分享人本人或管理员（输入密码）可删除此题' }), {
+            status: 403,
+            headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+          });
+        }
+        const next = list.filter(p => p.id !== targetId);
+        await env.SHARED_KV.put('problems_list', JSON.stringify(next));
+        return new Response(JSON.stringify({ ok: true, remaining: next.length }), {
+          status: 200,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      } catch (err) {
+        return new Response(JSON.stringify({ error: err.message }), {
+          status: 500,
+          headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' }
+        });
+      }
     }
 
     // ===== 2. 公共共享题库：POST /shared（凭熟人密码写入共享题库） =====

@@ -635,9 +635,9 @@
   </footer>
 </div>
 
-<script src="problems.js?v=10"></script>
-<script src="diy-generator.js?v=10"></script>
-<script src="share-export.js?v=10"></script>
+<script src="problems.js?v=12"></script>
+<script src="diy-generator.js?v=12"></script>
+<script src="share-export.js?v=12"></script>
 <script>
 const PROBLEMS = window.MATH_PROBLEMS || [];
 let activeCategory = '全部';
@@ -696,7 +696,7 @@ function renderSidebar() {
       ${(p.isDiy || p.canShare) ? `
         <div class="prob-actions">
           <button class="diy-share-btn" onclick="event.stopPropagation();openShareModal('${p.id}')">📤 分享 / 导出</button>
-          ${p.isDiy ? `<button class="diy-del-btn" onclick="event.stopPropagation();deleteDiyProblem('${p.id}')">🗑 删除</button>` : ''}
+          <button class="diy-del-btn" onclick="event.stopPropagation();deleteDiyProblem('${p.id}')">🗑 删除</button>
         </div>
       ` : ''}
     </div>
