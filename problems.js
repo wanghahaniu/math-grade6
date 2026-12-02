@@ -839,5 +839,391 @@
     ]
   };
 
-  window.MATH_PROBLEMS = [Q1, Q2, Q3];
+  /* ==================== 第 4 题：进制与同余魔法 ==================== */
+  const Q4 = {
+    id: 'q4-base-mod7',
+    num: 4,
+    source: '家长来题 · 第16题',
+    title: '进制转换与除以7余数相同',
+    category: '数论与进制',
+    icon: '🔢',
+    accent: '#2563eb',
+    accentBg: '#eff6ff',
+    summary: '五进制 (a2b)₅ 与八进制 (b7)₈ 除以 7 余数相同，巧用“作差消 b”秒求 a',
+    viewBox: '0 0 760 490',
+    problemHtml: `16. 我们常把用 <i>x</i> 进制表示的数 <i>a</i> 写成 (<i>a</i>)<sub><i>x</i></sub>，例如十进制数 146，可写成 (146)<sub>10</sub>，我们知道十进制数 146 也可以表示为 1×10² + 4×10 + 6，故 (146)<sub>10</sub> = 1×10² + 4×10 + 6；又如 (1101)<sub>2</sub> = 1×2³ + 1×2² + 0×2¹ + 1×2⁰。若五进制三位数 <span class="hl-orange">(a2b)<sub>5</sub></span> 与八进制两位数 <span class="hl-blue">(b7)<sub>8</sub></span> 分别除以 <b>7</b>（<i>a</i>, <i>b</i> 均为正整数），所得到的<span class="hl-green">余数相同</span>，则 <b><i>a</i></b> 的值为 ______。`,
+    steps: [
+      {
+        pill: '1. 读懂进制与范围',
+        stageTitle: '什么是五进制、八进制？其实就是“打包规则”！',
+        stageHint: '先挖出隐藏条件：a 只能是 1、2、3、4',
+        badge: '第 1 步 / 共 5 步 · 读懂新概念 + 挖隐藏范围',
+        heading: '五进制里“满 5 进 1”，所以 a 只能是 1、2、3、4！',
+        talk: '别被“五进制、八进制”吓到，它们就像<strong>不同的装糖盒子</strong>：<br>• 平时用的<strong>十进制</strong>：满 10 颗装一盒，数字只能写 0~9。<br>• <strong>五进制</strong>：满 5 颗装一小盒，满 5 小盒装一大箱（25 颗），所以每一位上的数字<strong>必须小于 5</strong>！<br>• 题目又说 <i>a</i>, <i>b</i> 都是<strong>正整数</strong>（不能是 0），所以 <span class="hl-orange">a 只能是 1、2、3、4</span>！',
+        speech: '第一步，先看懂什么是五进制，再挖出隐藏范围。五进制就是满5进1，所以每一位上的数字必须小于5。题目又说a和b都是正整数，所以a只能是1、2、3、4这四个数里的一个！',
+        formulas: [
+          `五进制每位数字 < 5，且 a、b 为正整数`,
+          `隐藏线索：<span class="hl-orange">a ∈ {1, 2, 3, 4}</span>，b ∈ {1, 2, 3, 4}`
+        ],
+        tip: '💡 <strong>先圈范围</strong>：答案只可能在 <strong>1、2、3、4</strong> 这四个数里，范围一下子缩得超级小！',
+        draw(svg, ctx) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="44" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">进制其实就是“每几颗糖打一包”的规则！</text>
+
+            <!-- Base 5 card -->
+            <g id="b5card" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="46" y="74" width="320" height="220" rx="20" fill="#fff7ed" stroke="#fb923c" stroke-width="2.5"/>
+              <rect x="46" y="74" width="320" height="48" rx="20" fill="#ea580c"/>
+              <rect x="46" y="102" width="320" height="20" fill="#ea580c"/>
+              <text x="206" y="106" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">📦 五进制 (a 2 b)₅ · 满 5 进 1</text>
+
+              <rect x="70" y="142" width="80" height="72" rx="12" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+              <text x="110" y="175" text-anchor="middle" font-size="24" font-weight="900" fill="#c2410c">a</text>
+              <text x="110" y="201" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">× 25 (5²)</text>
+
+              <rect x="166" y="142" width="80" height="72" rx="12" fill="#ffedd5" stroke="#fb923c" stroke-width="2"/>
+              <text x="206" y="175" text-anchor="middle" font-size="24" font-weight="900" fill="#c2410c">2</text>
+              <text x="206" y="201" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">× 5 (5¹)</text>
+
+              <rect x="262" y="142" width="80" height="72" rx="12" fill="#fff" stroke="#fb923c" stroke-width="2"/>
+              <text x="302" y="175" text-anchor="middle" font-size="24" font-weight="900" fill="#c2410c">b</text>
+              <text x="302" y="201" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">× 1 (5⁰)</text>
+
+              <text x="206" y="256" text-anchor="middle" font-size="15.5" font-weight="800" fill="#c2410c">每位数字必须 &lt; 5！</text>
+              <text x="206" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="#7c2d12">不能出现 5、6、7、8、9</text>
+            </g>
+
+            <!-- Base 8 card -->
+            <g id="b8card" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="394" y="74" width="320" height="220" rx="20" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.5"/>
+              <rect x="394" y="74" width="320" height="48" rx="20" fill="#2563eb"/>
+              <rect x="394" y="102" width="320" height="20" fill="#2563eb"/>
+              <text x="554" y="106" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">📦 八进制 (b 7)₈ · 满 8 进 1</text>
+
+              <rect x="448" y="142" width="96" height="72" rx="12" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
+              <text x="496" y="175" text-anchor="middle" font-size="24" font-weight="900" fill="#1d4ed8">b</text>
+              <text x="496" y="201" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">× 8 (8¹)</text>
+
+              <rect x="564" y="142" width="96" height="72" rx="12" fill="#fff" stroke="#60a5fa" stroke-width="2"/>
+              <text x="612" y="175" text-anchor="middle" font-size="24" font-weight="900" fill="#1d4ed8">7</text>
+              <text x="612" y="201" text-anchor="middle" font-size="13.5" font-weight="700" fill="#1e3a8a">× 1 (8⁰)</text>
+
+              <text x="554" y="256" text-anchor="middle" font-size="15.5" font-weight="800" fill="#1d4ed8">每位数字必须 &lt; 8！</text>
+              <text x="554" y="280" text-anchor="middle" font-size="14" font-weight="700" fill="#1e3a8a">个位是 7（合法），b 也要 &lt; 5</text>
+            </g>
+
+            <!-- Candidate pool -->
+            <g id="candBox" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="80" y="325" width="600" height="125" rx="20" fill="#f0fdf4" stroke="#86efac" stroke-width="2.5"/>
+              <text x="380" y="362" text-anchor="middle" font-size="19" font-weight="800" fill="#166534">🎯 锁定正整数 a 的全部候选（只有 4 个！）：</text>
+              ${[1, 2, 3, 4].map((n, i) => `
+                <rect x="${185 + i * 105}" y="382" width="76" height="48" rx="12" fill="#ea580c"/>
+                <text x="${223 + i * 105}" y="414" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">a = ${n}</text>
+              `).join('')}
+            </g>
+          `;
+          if (!ctx.animate) return;
+          ['#b5card', '#b8card', '#candBox'].forEach((sel, idx) => {
+            ctx.later(() => {
+              const el = svg.querySelector(sel);
+              if (el) { el.setAttribute('opacity', '1'); el.classList.add('pop-in'); }
+            }, 180 + idx * 450);
+          });
+        }
+      },
+      {
+        pill: '2. 拆箱变十进制',
+        stageTitle: '照着题目的例子，把两个数都“拆箱”变成十进制！',
+        stageHint: '用我们最熟悉的普通数来算',
+        badge: '第 2 步 / 共 5 步 · 翻译成普通十进制数',
+        heading: '照葫芦画瓢展开，两个怪数瞬间变熟悉！',
+        talk: '题目贴心地给了例子：(1101)₂ = 1×2³ + 1×2² + 0×2¹ + 1×2⁰。<br>我们照葫芦画瓢，把两个数都<strong>拆箱</strong>成普通十进制数：<br>• <span class="hl-orange">(a2b)₅</span> = a×5² + 2×5¹ + b×5⁰ = <strong>25a + 10 + b</strong><br>• <span class="hl-blue">(b7)₈</span> = b×8¹ + 7×8⁰ = <strong>8b + 7</strong>',
+        speech: '第二步，照着题目给的例子，把两个数展开成我们熟悉的十进制数。五进制的a2b，等于25a加10加b；八进制的b7，等于8b加7。',
+        formulas: [
+          `<span class="hl-orange">(a2b)₅</span> = a×25 + 2×5 + b×1 = <span class="hl-orange">25a + 10 + b</span>`,
+          `<span class="hl-blue">(b7)₈</span> = b×8 + 7×1 = <span class="hl-blue">8b + 7</span>`
+        ],
+        tip: '💡 <strong>提醒一个小细节</strong>：任何非零数的 0 次方都是 <strong>1</strong>（所以 5⁰ = 1，8⁰ = 1），个位直接乘 1 就行啦！',
+        draw(svg, ctx) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="44" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">把两个不同进制的数，统一“翻译”成普通十进制！</text>
+
+            <!-- Row 1: Base 5 -->
+            <g id="exp1" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="44" y="80" width="672" height="165" rx="20" fill="#fff7ed" stroke="#fb923c" stroke-width="2.5"/>
+              <rect x="68" y="106" width="128" height="60" rx="14" fill="#ea580c"/>
+              <text x="132" y="144" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">(a 2 b)₅</text>
+              <text x="225" y="144" text-anchor="middle" font-size="28" font-weight="900" fill="#ea580c">＝</text>
+
+              <rect x="255" y="102" width="130" height="68" rx="12" fill="#fff" stroke="#fdba74" stroke-width="2"/>
+              <text x="320" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">a × 5²</text>
+              <text x="320" y="158" text-anchor="middle" font-size="21" font-weight="900" fill="#c2410c">25a</text>
+
+              <text x="403" y="144" text-anchor="middle" font-size="22" font-weight="900" fill="#ea580c">＋</text>
+
+              <rect x="422" y="102" width="120" height="68" rx="12" fill="#fff" stroke="#fdba74" stroke-width="2"/>
+              <text x="482" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">2 × 5¹</text>
+              <text x="482" y="158" text-anchor="middle" font-size="21" font-weight="900" fill="#c2410c">10</text>
+
+              <text x="560" y="144" text-anchor="middle" font-size="22" font-weight="900" fill="#ea580c">＋</text>
+
+              <rect x="578" y="102" width="110" height="68" rx="12" fill="#fff" stroke="#fdba74" stroke-width="2"/>
+              <text x="633" y="132" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">b × 5⁰</text>
+              <text x="633" y="158" text-anchor="middle" font-size="21" font-weight="900" fill="#c2410c">b</text>
+
+              <text x="380" y="218" text-anchor="middle" font-size="21" font-weight="900" fill="#c2410c">第一个数 ＝ 25a ＋ 10 ＋ b</text>
+            </g>
+
+            <!-- Row 2: Base 8 -->
+            <g id="exp2" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="44" y="275" width="672" height="165" rx="20" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.5"/>
+              <rect x="68" y="301" width="128" height="60" rx="14" fill="#2563eb"/>
+              <text x="132" y="339" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">(b 7)₈</text>
+              <text x="225" y="339" text-anchor="middle" font-size="28" font-weight="900" fill="#2563eb">＝</text>
+
+              <rect x="275" y="297" width="170" height="68" rx="12" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
+              <text x="360" y="327" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">b × 8¹</text>
+              <text x="360" y="353" text-anchor="middle" font-size="21" font-weight="900" fill="#1d4ed8">8b</text>
+
+              <text x="472" y="339" text-anchor="middle" font-size="22" font-weight="900" fill="#2563eb">＋</text>
+
+              <rect x="500" y="297" width="170" height="68" rx="12" fill="#fff" stroke="#93c5fd" stroke-width="2"/>
+              <text x="585" y="327" text-anchor="middle" font-size="16" font-weight="700" fill="#64748b">7 × 8⁰</text>
+              <text x="585" y="353" text-anchor="middle" font-size="21" font-weight="900" fill="#1d4ed8">7</text>
+
+              <text x="380" y="413" text-anchor="middle" font-size="21" font-weight="900" fill="#1d4ed8">第二个数 ＝ 8b ＋ 7</text>
+            </g>
+          `;
+          if (!ctx.animate) return;
+          ['#exp1', '#exp2'].forEach((sel, idx) => {
+            ctx.later(() => {
+              const el = svg.querySelector(sel);
+              if (el) { el.setAttribute('opacity', '1'); el.classList.add('fade-in'); }
+            }, 200 + idx * 600);
+          });
+        }
+      },
+      {
+        pill: '3. 余数相同就相减',
+        stageTitle: '数论大招：两个数除以 7 余数相同 ⇒ 它们的差一定是 7 的倍数！',
+        stageHint: '用“7 颗糖装一袋”一眼看懂为什么',
+        badge: '第 3 步 / 共 5 步 · 同余相减魔法',
+        heading: '把两个数相减，多余的“零头”刚好抵消！',
+        talk: '想象两堆糖，按<strong>每 7 颗装一袋</strong>来分：<br>两堆糖最后剩下的<strong>零头（余数）一模一样</strong>！<br>那把两堆糖<strong>相减</strong>，一样的零头咔嚓抵消掉了，剩下的差就全是一整袋一整袋的——也就是<strong>一定是 7 的倍数</strong>！<br>来相减：<strong>(25a + 10 + b) - (8b + 7) = 25a + 3 - 7b</strong>！',
+        speech: '第三步，用超好用的同余大招！两个数除以7余数相同，就像两堆糖按7颗一袋分，剩下的零头一样多。把它们一相减，零头互相抵消，差一定是7的倍数！一减得到25a加3减7b。',
+        formulas: [
+          `两数之差 = (<span class="hl-orange">25a + 10 + b</span>) - (<span class="hl-blue">8b + 7</span>)`,
+          `= <span class="hl-purple">25a + 3 - 7b</span>  ← 一定是 <span class="hl-green">7 的倍数</span>！`
+        ],
+        tip: '💡 <strong>六年级必背黄金结论</strong>：如果 A 和 B 除以同一个数 m 余数相同，那么 <strong>A - B 一定能被 m 整除</strong>！',
+        draw(svg, ctx) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">为什么“除以 7 余数相同”，相减就一定是 7 的倍数？</text>
+
+            <!-- Heap 1 -->
+            <g transform="translate(55, 72)">
+              <text x="0" y="34" font-size="18" font-weight="800" fill="#c2410c">数① (25a+10+b)：</text>
+              ${[0,1,2,3].map(i => `
+                <rect x="${175 + i*84}" y="6" width="74" height="44" rx="10" fill="#fed7aa" stroke="#ea580c" stroke-width="2"/>
+                <text x="${212 + i*84}" y="34" text-anchor="middle" font-size="15" font-weight="800" fill="#9a3412">7颗/袋</text>
+              `).join('')}
+              <rect x="520" y="6" width="110" height="44" rx="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+              <text x="575" y="34" text-anchor="middle" font-size="16" font-weight="900" fill="#854d0e">余数 r 颗</text>
+            </g>
+
+            <!-- Heap 2 -->
+            <g transform="translate(55, 144)">
+              <text x="0" y="34" font-size="18" font-weight="800" fill="#1d4ed8">数② (8b + 7)：</text>
+              ${[0,1].map(i => `
+                <rect x="${175 + i*84}" y="6" width="74" height="44" rx="10" fill="#bfdbfe" stroke="#2563eb" stroke-width="2"/>
+                <text x="${212 + i*84}" y="34" text-anchor="middle" font-size="15" font-weight="800" fill="#1e3a8a">7颗/袋</text>
+              `).join('')}
+              <rect x="520" y="6" width="110" height="44" rx="10" fill="#fef08a" stroke="#ca8a04" stroke-width="2.5"/>
+              <text x="575" y="34" text-anchor="middle" font-size="16" font-weight="900" fill="#854d0e">余数 r 颗</text>
+            </g>
+
+            <!-- Cancel out highlight -->
+            <g id="cancelR" opacity="${ctx.animate ? 0 : 1}">
+              <line x1="570" y1="74" x2="688" y2="196" stroke="#dc2626" stroke-width="4"/>
+              <line x1="688" y1="74" x2="570" y2="196" stroke="#dc2626" stroke-width="4"/>
+              <rect x="530" y="206" width="198" height="32" rx="16" fill="#fee2e2"/>
+              <text x="629" y="228" text-anchor="middle" font-size="14.5" font-weight="800" fill="#b91c1c">相减后，余数 r 抵消！</text>
+            </g>
+
+            <!-- Subtraction Result -->
+            <g id="subRes" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="60" y="268" width="640" height="184" rx="20" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2.5"/>
+              <text x="380" y="308" text-anchor="middle" font-size="18" font-weight="800" fill="#5b21b6">把两个十进制式子直接相减：</text>
+              <text x="380" y="352" text-anchor="middle" font-size="22" font-weight="900" fill="#1e293b">
+                (25a + 10 + b) － (8b + 7)
+              </text>
+              <text x="380" y="396" text-anchor="middle" font-size="26" font-weight="900" fill="#7c3aed">
+                ＝ 25a ＋ 3 － 7b
+              </text>
+              <text x="380" y="432" text-anchor="middle" font-size="17" font-weight="800" fill="#15803d">
+                ✅ 这个结果一定是 7 的倍数！
+              </text>
+            </g>
+          `;
+          if (!ctx.animate) return;
+          ctx.later(() => {
+            const el = svg.querySelector('#cancelR');
+            if (el) { el.setAttribute('opacity', '1'); el.classList.add('pop-in'); }
+          }, 420);
+          ctx.later(() => {
+            const el = svg.querySelector('#subRes');
+            if (el) { el.setAttribute('opacity', '1'); el.classList.add('fade-in'); }
+          }, 950);
+        }
+      },
+      {
+        pill: '4. 扔掉7的倍数消b',
+        stageTitle: '最爽的一步：把 7 的倍数扔进口袋，b 竟然自动消失了！',
+        stageHint: '把 25a 拆成 21a + 4a，再把 21a 和 -7b 全扔掉',
+        badge: '第 4 步 / 共 5 步 · 化简消元魔法',
+        heading: '根本不用管 b 是几！扔掉 7 的倍数，只剩 4a + 3！',
+        talk: '盯住 <strong>25a + 3 - 7b</strong>，我们要让它是 7 的倍数：<br>1. <strong>-7b</strong> 本身自带“×7”，不管 b 是几，它永远是 7 的倍数，<strong>直接扔进“7的倍数大口袋”</strong>！<br>2. 把 <strong>25a</strong> 拆成 <strong>21a + 4a</strong>（因为 21 = 3×7），<strong>21a</strong> 也是 7 的倍数，<strong>也扔进口袋</strong>！<br>3. 哇！口袋外面只剩下干干净净的 <span class="hl-orange">4a + 3</span>！只要它能被 7 整除就行！',
+        speech: '第四步，最神奇的消元魔法！看25a加3减7b：不管b是几，7b永远是7的倍数，直接扔掉；把25a拆成21a加4a，21a也是7的倍数，也扔掉！最后只剩下4a加3，只要4a加3是7的倍数就搞定啦！',
+        formulas: [
+          `25a + 3 - 7b = (<span class="hl-green">21a - 7b</span>) + (<span class="hl-orange">4a + 3</span>)`,
+          `因为 <span class="hl-green">21a - 7b = 7×(3a - b)</span> 一定是 7 的倍数`,
+          `所以只需：<span class="hl-orange">4a + 3</span> 是 <span class="hl-green">7 的倍数</span>！`
+        ],
+        tip: '✨ <strong>豁然开朗</strong>：这就是为什么题目里有两个字母 a 和 b，却只问你 a 是多少——因为 b 在除以 7 的世界里被完美消掉了！',
+        draw(svg, ctx) {
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="20" font-weight="800" fill="#1e293b">把 25a + 3 - 7b 拆开，把“7 的倍数”全扔进绿口袋！</text>
+
+            <!-- Split pieces -->
+            <g transform="translate(55, 76)">
+              <rect x="0" y="0" width="145" height="68" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+              <text x="72" y="32" text-anchor="middle" font-size="22" font-weight="900" fill="#15803d">21a</text>
+              <text x="72" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">= 7 × 3a</text>
+
+              <text x="166" y="42" text-anchor="middle" font-size="24" font-weight="900" fill="#64748b">＋</text>
+
+              <rect x="188" y="0" width="135" height="68" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="3"/>
+              <text x="255" y="32" text-anchor="middle" font-size="24" font-weight="900" fill="#c2410c">4a</text>
+              <text x="255" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">25a 拆剩的</text>
+
+              <text x="344" y="42" text-anchor="middle" font-size="24" font-weight="900" fill="#64748b">＋</text>
+
+              <rect x="366" y="0" width="110" height="68" rx="14" fill="#ffedd5" stroke="#ea580c" stroke-width="3"/>
+              <text x="421" y="32" text-anchor="middle" font-size="24" font-weight="900" fill="#c2410c">3</text>
+              <text x="421" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="#9a3412">10 - 7 = 3</text>
+
+              <text x="496" y="42" text-anchor="middle" font-size="24" font-weight="900" fill="#64748b">－</text>
+
+              <rect x="518" y="0" width="132" height="68" rx="14" fill="#dcfce7" stroke="#16a34a" stroke-width="2.5"/>
+              <text x="584" y="32" text-anchor="middle" font-size="22" font-weight="900" fill="#15803d">7b</text>
+              <text x="584" y="55" text-anchor="middle" font-size="13" font-weight="700" fill="#166534">= 7 × b</text>
+            </g>
+
+            <!-- Arrows -->
+            <path d="M 127 152 Q 140 215 190 250" fill="none" stroke="#16a34a" stroke-width="3.5" stroke-dasharray="6 4"/>
+            <path d="M 639 152 Q 610 215 330 250" fill="none" stroke="#16a34a" stroke-width="3.5" stroke-dasharray="6 4"/>
+            <path d="M 380 152 L 510 250" fill="none" stroke="#ea580c" stroke-width="3.5"/>
+
+            <!-- Green Bag -->
+            <g id="greenBag" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="65" y="255" width="290" height="190" rx="22" fill="#f0fdf4" stroke="#4ade80" stroke-width="3"/>
+              <text x="210" y="294" text-anchor="middle" font-size="19" font-weight="900" fill="#15803d">🗑️ 7 的倍数大口袋</text>
+              <rect x="105" y="314" width="210" height="48" rx="12" fill="#dcfce7" stroke="#22c55e" stroke-width="2"/>
+              <text x="210" y="346" text-anchor="middle" font-size="20" font-weight="900" fill="#166534">21a － 7b</text>
+              <text x="210" y="394" text-anchor="middle" font-size="15.5" font-weight="700" fill="#166534">永远都能被 7 整除！</text>
+              <text x="210" y="422" text-anchor="middle" font-size="15" font-weight="800" fill="#15803d">b 彻底消失，不用管它！</text>
+            </g>
+
+            <!-- Leftover Target -->
+            <g id="leftover" opacity="${ctx.animate ? 0 : 1}">
+              <rect x="405" y="255" width="290" height="190" rx="22" fill="#fff7ed" stroke="#fb923c" stroke-width="3"/>
+              <text x="550" y="294" text-anchor="middle" font-size="19" font-weight="900" fill="#c2410c">🎯 只剩下这一小块！</text>
+              <rect x="455" y="314" width="190" height="58" rx="14" fill="#ea580c"/>
+              <text x="550" y="352" text-anchor="middle" font-size="30" font-weight="900" fill="#fff">4a ＋ 3</text>
+              <text x="550" y="408" text-anchor="middle" font-size="17" font-weight="800" fill="#c2410c">只需让 4a + 3 是 7 的倍数！</text>
+            </g>
+          `;
+          if (!ctx.animate) return;
+          ctx.later(() => {
+            const el = svg.querySelector('#greenBag');
+            if (el) { el.setAttribute('opacity', '1'); el.classList.add('pop-in'); }
+          }, 300);
+          ctx.later(() => {
+            const el = svg.querySelector('#leftover');
+            if (el) { el.setAttribute('opacity', '1'); el.classList.add('pop-in'); }
+          }, 800);
+        }
+      },
+      {
+        pill: '5. 逐个试数与验算',
+        stageTitle: '把 a = 1, 2, 3, 4 放进测试机，唯一冠军是 a = 1！',
+        stageHint: '拖动右侧滑块改变 b 的值，亲眼看看余数永远相等！',
+        badge: '第 5 步 / 共 5 步 · 锁定答案 + 互动验算',
+        heading: '逐个一试：只有 a = 1 能让 4a + 3 被 7 整除！',
+        talk: '我们把第 1 步圈出来的 4 个候选，逐个放进 <strong>4a + 3</strong> 试试：<br>• <strong>a = 1</strong>：4×1 + 3 = <strong>7</strong> → 7 ÷ 7 = 1（整除！✅）<br>• a = 2：4×2 + 3 = 11（除以 7 余 4 ❌）<br>• a = 3：4×3 + 3 = 15（除以 7 余 1 ❌）<br>• a = 4：4×4 + 3 = 19（除以 7 余 5 ❌）<br>所以唯一答案就是：<span class="hl-green">a = 1</span>！',
+        speech: '最后一步，把1、2、3、4四个候选代入4a加3里试一试。当a等于1时，4乘1加3等于7，刚好被7整除！a等于2、3、4时分别是11、15、19，都不能被7整除。所以唯一答案是a等于1！',
+        formulas: [
+          `当 <span class="hl-green">a = 1</span> 时：4×1 + 3 = 7（7 的倍数 ✓）`,
+          `当 a = 2, 3, 4 时：11, 15, 19（均不是 7 的倍数 ✗）`,
+          `答：<i>a</i> 的值为 <span class="hl-green">1</span>。`
+        ],
+        tip: '🏆 <strong>康宜专属大招口诀</strong>：<br>进制先拆成十进制，范围记住比底小；<br>除以几同余就相减，扔掉倍数答案跳！',
+        lab: {
+          label: '🧪 互动验算：拖动改变 b 的值，当前 b =',
+          unit: '',
+          min: 1,
+          max: 4,
+          step: 1,
+          defaultValue: 2,
+          renderResult(b) {
+            const n1 = 25 * 1 + 10 + b;
+            const n2 = 8 * b + 7;
+            const r1 = n1 % 7;
+            const r2 = n2 % 7;
+            return `(12${b})₅ = <b>${n1}</b>，${n1} ÷ 7 = ${Math.floor(n1 / 7)} … <b style="color:#16a34a">余 ${r1}</b><br/>(${b}7)₈ = <b>${n2}</b>，${n2} ÷ 7 = ${Math.floor(n2 / 7)} … <b style="color:#16a34a">余 ${r2}</b>（一模一样 ✓）`;
+          }
+        },
+        draw(svg, ctx) {
+          const b = ctx.labValue || 2;
+          const n1 = 35 + b;
+          const n2 = 8 * b + 7;
+          const rem = n1 % 7;
+          const rows = [
+            { a: 1, val: 7, ok: true, desc: '7 ÷ 7 = 1（整除 ✅）' },
+            { a: 2, val: 11, ok: false, desc: '11 ÷ 7 = 1 … 4 ❌' },
+            { a: 3, val: 15, ok: false, desc: '15 ÷ 7 = 2 … 1 ❌' },
+            { a: 4, val: 19, ok: false, desc: '19 ÷ 7 = 2 … 5 ❌' }
+          ];
+          svg.innerHTML = `
+            <rect x="0" y="0" width="760" height="490" rx="16" fill="#fafcff"/>
+            <text x="380" y="42" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">4a + 3 测试机：4 个候选逐个检验！</text>
+
+            ${rows.map((r, i) => `
+              <g transform="translate(55, ${66 + i * 64})">
+                <rect x="0" y="0" width="650" height="52" rx="14" fill="${r.ok ? '#f0fdf4' : '#f8fafc'}" stroke="${r.ok ? '#22c55e' : '#e2e8f0'}" stroke-width="${r.ok ? 3 : 1.5}"/>
+                <rect x="14" y="9" width="84" height="34" rx="9" fill="${r.ok ? '#16a34a' : '#94a3b8'}"/>
+                <text x="56" y="32" text-anchor="middle" font-size="17" font-weight="900" fill="#fff">a = ${r.a}</text>
+                <text x="230" y="33" text-anchor="middle" font-size="18" font-weight="800" fill="${r.ok ? '#15803d' : '#475569'}">4 × ${r.a} + 3 = ${r.val}</text>
+                <text x="500" y="33" text-anchor="middle" font-size="17" font-weight="800" fill="${r.ok ? '#15803d' : '#dc2626'}">${r.desc}</text>
+              </g>
+            `).join('')}
+
+            <!-- Live verification box -->
+            <rect x="55" y="336" width="650" height="122" rx="18" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.5"/>
+            <text x="380" y="368" text-anchor="middle" font-size="17" font-weight="800" fill="#1d4ed8">🧪 实时验算（当 a = 1，b = ${b} 时）：</text>
+            <text x="210" y="406" text-anchor="middle" font-size="19" font-weight="900" fill="#c2410c">(12${b})₅ = ${n1} → ÷7 余 ${rem}</text>
+            <text x="380" y="406" text-anchor="middle" font-size="20" font-weight="900" fill="#16a34a">＝</text>
+            <text x="550" y="406" text-anchor="middle" font-size="19" font-weight="900" fill="#1d4ed8">(${b}7)₈ = ${n2} → ÷7 余 ${rem}</text>
+            <text x="380" y="440" text-anchor="middle" font-size="14.5" font-weight="700" fill="#15803d">不管 b 取 1、2、3、4 哪一个，两个数除以 7 永远余 ${rem}！唯一答案：a = 1</text>
+          `;
+        }
+      }
+    ]
+  };
+
+  window.MATH_PROBLEMS = [Q1, Q2, Q3, Q4];
 })();
