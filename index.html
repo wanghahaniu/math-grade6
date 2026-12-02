@@ -553,8 +553,9 @@
   </footer>
 </div>
 
-<script src="problems.js?v=5"></script>
-<script src="diy-generator.js?v=5"></script>
+<script src="problems.js?v=6"></script>
+<script src="diy-generator.js?v=6"></script>
+<script src="share-export.js?v=6"></script>
 <script>
 const PROBLEMS = window.MATH_PROBLEMS || [];
 let activeCategory = '全部';
@@ -612,7 +613,7 @@ function renderSidebar() {
       <div class="prob-desc">${p.summary}</div>
       ${p.isDiy ? `
         <div class="prob-actions">
-          <button class="diy-share-btn" onclick="event.stopPropagation();exportDiyProblem('${p.id}')">📤 导出分享 (.json)</button>
+          <button class="diy-share-btn" onclick="event.stopPropagation();openShareModal('${p.id}')">📤 分享 / 导出</button>
           <button class="diy-del-btn" onclick="event.stopPropagation();deleteDiyProblem('${p.id}')">🗑 删除</button>
         </div>
       ` : ''}
@@ -809,6 +810,10 @@ window.onDiyProblemsUpdated = function (targetIdx) {
   selectProblem(Math.min(Math.max(0, targetIdx), PROBLEMS.length - 1));
 };
 
+if (sessionStorage.getItem('kangyi_open_last') === '1') {
+  sessionStorage.removeItem('kangyi_open_last');
+  if (PROBLEMS.length > 0) currentProblemIndex = PROBLEMS.length - 1;
+}
 renderSidebar();
 renderCurrentStep(true);
 </script>
