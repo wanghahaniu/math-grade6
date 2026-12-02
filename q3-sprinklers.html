@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>第3题：菜地安装灌溉喷头 — 康宜的数学动画课</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --teal: #0d9488;
+    --teal-bg: #f0fdfa;
+    --red: #dc2626;
+    --red-bg: #fef2f2;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .back-btn {
+    text-decoration: none;
+    color: var(--blue);
+    background: var(--blue-bg);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .back-btn:hover { background: #dbeafe; }
+  .title-wrap h1 { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--teal-bg);
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .tts-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tts-btn.active { background: var(--green-bg); border-color: #86efac; color: var(--green); font-weight: 600; }
+  .step-pills { display: flex; gap: 6px; align-items: center; }
+  .step-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .step-pill.active { background: var(--teal); color: #fff; border-color: var(--teal); font-weight: 600; }
+  .step-pill.done { background: var(--teal-bg); color: var(--teal); border-color: #99f6e4; }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    padding: 18px 24px;
+    min-height: 0;
+  }
+  .stage-card, .explain-card {
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .stage-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fafcff;
+  }
+  .stage-title { font-size: 15px; font-weight: 700; color: var(--teal); }
+  .stage-hint { font-size: 13px; color: var(--muted); }
+  .stage-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 16px;
+    overflow: hidden;
+    gap: 10px;
+  }
+  svg#scene { width: 100%; height: 100%; max-height: 495px; display: block; }
+
+  .plan-switcher {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .plan-btn {
+    border: 1.5px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .plan-btn:hover { background: #f8fafc; }
+  .plan-btn.active { background: var(--teal); color: #fff; border-color: var(--teal); }
+  .plan-btn.best.active { background: var(--green); border-color: var(--green); }
+  .plan-btn.bad.active { background: var(--red); border-color: var(--red); }
+
+  .explain-body {
+    flex: 1;
+    padding: 18px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .problem-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--teal);
+    padding: 11px 14px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: #334155;
+  }
+  .problem-box summary { cursor: pointer; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .hl-g { background: #dcfce7; color: #15803d; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+  .hl-b { background: #dbeafe; color: #1d4ed8; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+  .hl-o { background: #ffedd5; color: #c2410c; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+  .hl-r { background: #fee2e2; color: #b91c1c; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+
+  .step-badge {
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--teal);
+    background: var(--teal-bg);
+    padding: 4px 12px;
+    border-radius: 999px;
+    width: fit-content;
+  }
+  .step-heading { font-size: 20px; font-weight: 800; color: var(--ink); line-height: 1.35; }
+  .talk-bubble {
+    background: #fffbeb;
+    border: 1.5px solid #fde68a;
+    border-radius: 14px;
+    padding: 13px 15px;
+    font-size: 15px;
+    line-height: 1.72;
+    color: #451a03;
+  }
+  .formula-box {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 12px 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .formula-title { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+  .formula-line { font-size: 15.5px; font-weight: 700; line-height: 1.55; font-family: "Consolas", "Microsoft YaHei", monospace; }
+  .tip-box {
+    background: var(--green-bg);
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 11px 14px;
+    font-size: 13.8px;
+    line-height: 1.65;
+    color: #166534;
+  }
+  table.cmp {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: #fff;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+  table.cmp th, table.cmp td { padding: 7px 8px; text-align: center; border-bottom: 1px solid var(--border); }
+  table.cmp th { background: #f1f5f9; color: #334155; }
+  table.cmp tr.best-row { background: #f0fdf4; font-weight: 800; color: #15803d; }
+
+  footer {
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .shortcuts { font-size: 13px; color: var(--muted); }
+  .shortcuts kbd { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 6px; font-size: 12px; }
+  .controls { display: flex; gap: 12px; }
+  .btn {
+    border: none;
+    padding: 10px 22px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #f1f5f9; color: var(--ink); }
+  .btn-replay { background: var(--orange-bg); color: var(--orange); border: 1px solid #fed7aa; }
+  .btn-primary { background: var(--teal); color: #fff; box-shadow: 0 4px 12px rgba(13,148,136,0.28); }
+
+  .spray-circle {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: sprayGrow .7s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  @keyframes sprayGrow {
+    from { transform: scale(0.05); opacity: 0.15; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .fade-in { animation: fadeIn .5s ease forwards; }
+  @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="back-btn" href="index.html">← 返回题库</a>
+    <div class="title-wrap">
+      <h1>第 3 题：菜地安装自动灌溉喷头 <span class="tag">圆的面积 · 空间规划 + 方案比选</span></h1>
+    </div>
+  </div>
+  <div class="step-pills" id="stepPills"></div>
+  <div class="header-right">
+    <button class="tts-btn" id="ttsBtn" onclick="toggleTTS()">🔇 语音朗读：关</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div class="stage-header">
+      <span class="stage-title" id="stageTitle">菜地沙盘演示</span>
+      <span class="stage-hint" id="stageHint">1 格 = 1 米 × 1 米</span>
+    </div>
+    <div class="stage-body">
+      <svg id="scene" viewBox="0 0 760 450" xmlns="http://www.w3.org/2000/svg"></svg>
+      <div class="plan-switcher" id="planSwitcher" style="display:none;"></div>
+    </div>
+  </section>
+
+  <section class="explain-card">
+    <div class="explain-body" id="explainBody"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="shortcuts">
+    快捷键：<kbd>←</kbd> 上一步 · <kbd>空格</kbd> 重播当前动画 · <kbd>→</kbd> 下一步
+  </div>
+  <div class="controls">
+    <button class="btn btn-secondary" id="prevBtn" onclick="goStep(currentStep - 1)">← 上一步</button>
+    <button class="btn btn-replay" onclick="renderStep(currentStep, true)">↻ 重播动画</button>
+    <button class="btn btn-primary" id="nextBtn" onclick="goStep(currentStep + 1)">下一步 →</button>
+  </div>
+</footer>
+
+<script>
+const PROBLEM_HTML = `
+  <details class="problem-box">
+    <summary>📖 原题回顾（点击展开完整题目）</summary>
+    王伯伯家有一块长方形菜地，<b>长 12 m，宽 8 m</b>，他想给菜地安装自动灌溉喷头（喷洒面为圆形）。有最远喷射 <b>2 m(20元)、3 m(25元)、4 m(30元)、5 m(35元)、6 m(40元)</b> 的喷头，连接水管每根 <b>5 元</b>。要求：<b>① 喷洒面积不重叠 ② 不能喷到菜地外 ③ 尽可能喷的面积大 ④ 花钱较少</b>。该怎样安装？
+  </details>
+`;
+
+const STEPS = [
+  {
+    pill: "1. 读懂半径和直径",
+    stageTitle: "先把“最远喷射距离”翻译成圆的半径！",
+    stageHint: "菜地长 12 m，宽 8 m（每小格代表 1 m）",
+    badge: "第 1 步 / 共 5 步 · 关键概念转化",
+    heading: "喷头旋转一圈画个圆，喷射距离 = 半径 r！",
+    talk: "先看懂两个最容易踩坑的点：<br>1. <strong>最远喷射距离 = 圆的半径 r</strong>，所以一个喷头占地的宽度是<strong>直径 d = 2 × r</strong>！<br>2. 别忘了<strong>每装 1 个喷头要接 1 根 5 元的水管</strong>，所以喷头越少，省的水管钱也越多！",
+    speech: "第一步，先看懂题目里的两个关键点。喷头最远喷射的距离就是圆的半径，所以占地宽度是直径，等于半径乘2。另外，每装1个喷头就要多接1根5元的水管。",
+    formulas: [
+      `菜地总面积 = 12 × 8 = <span class="hl-g">96 m²</span>`,
+      `喷头占地宽度 = 直径 d = 2 × 半径 r`,
+      `总花费 = 喷头总价 + 喷头个数 × <span class="hl-o">5 元（水管）</span>`
+    ],
+    tip: "💡 <strong>菜地宽只有 8 m</strong>：记住这个红线！任何喷头的直径只要超过 8 m，水就会喷到菜地外面去！",
+    draw: (svg) => drawGarden(svg, 'intro')
+  },
+  {
+    pill: "2. 淘汰出界大喷头",
+    stageTitle: "试装 5 m 和 6 m 喷头：水花直接喷出围栏！",
+    stageHint: "红色区域表示喷到了菜地外面（违规）",
+    badge: "第 2 步 / 共 5 步 · 先排除违规选项",
+    heading: "5 m 和 6 m 的喷头，放进去就出界，直接淘汰！",
+    talk: "看看商家卖的 5 种喷头：<br>• <strong>5 m 喷头</strong>：直径 = 5 × 2 = <span class='hl-r'>10 m > 8 m</span>，上下都喷到菜地外面去了！❌<br>• <strong>6 m 喷头</strong>：直径 = 6 × 2 = <span class='hl-r'>12 m > 8 m</span>，更出界！❌<br>所以只能在 <strong>2 m、3 m、4 m</strong> 这三种里选！",
+    speech: "第二步，先淘汰出界的大喷头。菜地宽只有8米，5米喷头的直径是10米，6米喷头的直径是12米，都会喷到菜地外面，直接淘汰！只剩下2米、3米、4米三种可以选。",
+    formulas: [
+      `r = 5 m ⇒ 直径 10 m > 8 m <span class="hl-r">（出界，淘汰 ✗）</span>`,
+      `r = 6 m ⇒ 直径 12 m > 8 m <span class="hl-r">（出界，淘汰 ✗）</span>`,
+      `可用候选：<span class="hl-b">r = 2 m (d=4m)</span>、<span class="hl-b">3 m (d=6m)</span>、<span class="hl-b">4 m (d=8m)</span>`
+    ],
+    tip: "💡 <strong>缩小范围</strong>：一下排除了两个，接下来我们就在菜地里实地摆一摆剩下的三种喷头！",
+    draw: (svg) => drawGarden(svg, 'out')
+  },
+  {
+    pill: "3. 试装单一款式",
+    stageTitle: "先试“全用 2 m”和“全用 3 m”，看看表现如何",
+    stageHint: "点击下方按钮可切换对比方案一和方案二",
+    badge: "第 3 步 / 共 5 步 · 单一喷头方案对比",
+    heading: "全用 2 m 喷得很满但太贵，全用 3 m 浪费一大条！",
+    talk: "• <strong>方案一（6 个 2 m 小喷头）</strong>：横排 3 个、竖排 2 个，正好塞满 6 个！喷洒面积高达 <span class='hl-g'>75.36 m²</span>，但买 6 个喷头 + 6 根水管要花 <span class='hl-r'>150 元</span>，有点贵。<br>• <strong>方案二（2 个 3 m 中喷头）</strong>：直径 6 m，菜地只够横排 2 个，上面空出 2 米宽啥也装不了，面积只有 <span class='hl-o'>56.52 m²</span>（虽然只花 60 元，但大片菜浇不到水）。",
+    speech: "第三步，试装单一款式。方案一用6个2米小喷头，面积很大有75.36平方米，但要花150元太贵了。方案二用2个3米中喷头，只花60元，但面积只有56.52平方米，留出了一大片干土。",
+    formulas: [
+      `方案一（6个2m）：面积 = 6×3.14×2² = <span class="hl-g">75.36 m²</span>，花 6×(20+5) = <span class="hl-r">150元</span>`,
+      `方案二（2个3m）：面积 = 2×3.14×3² = <span class="hl-o">56.52 m²</span>，花 2×(25+5) = 60元`
+    ],
+    tip: "🤔 <strong>思考一下</strong>：有没有一种办法，既能喷出 <strong>75.36 m²</strong> 这么大的面积，又不用花 150 元那么多钱呢？",
+    showSwitcher: ['plan1', 'plan2'],
+    draw: (svg) => drawGarden(svg, 'plan1')
+  },
+  {
+    pill: "4. 神奇大小混搭！",
+    stageTitle: "🏆 绝妙方案：1 个 4 m 大喷头 + 2 个 2 m 小喷头！",
+    stageHint: "看左边 4 个小圆怎么合体变成 1 个大圆！",
+    badge: "第 4 步 / 共 5 步 · 几何魔法时刻",
+    heading: "把左边 4 个小喷头，换成 1 个 4 m 大喷头！",
+    talk: "把 12 × 8 的菜地切开看：左边是一个 <strong>8 × 8 的大正方形</strong>，右边是两个 <strong>4 × 4 的小正方形</strong>！<br><strong>神奇的几何秘密</strong>：在 8 × 8 正方形里，<strong>1 个半径 4 m 的大圆</strong>（3.14×16 = 50.24 m²），面积和 <strong>4 个半径 2 m 的小圆</strong>（4×3.14×4 = 50.24 m²）<strong>一模一样大！</strong><br>右边再装 2 个 2 m 小喷头，总面积还是满格 <span class='hl-g'>75.36 m²</span>，但总花费骤降到 <span class='hl-g'>85 元</span>，狂省 65 元！",
+    speech: "第四步，神奇的混搭方案！把菜地分成左边8乘8的大正方形，装1个4米大喷头；右边装2个2米小喷头。神奇的是，1个半径4米的大圆，面积正好等于4个半径2米的小圆！所以总面积还是最大的75.36平方米，但总共只要花85元，比方案一省了65元！",
+    formulas: [
+      `面积：3.14×4² + 2×3.14×2² = 50.24 + 25.12 = <span class="hl-g">75.36 m²</span>`,
+      `花费：30 + 2×20 + 3×5（3根水管）= <span class="hl-g">85 元</span>`
+    ],
+    tip: "✨ <strong>六年级必背几何秘密</strong>：正方形里画 1 个大圆，和把正方形分成 4 个小正方形各画 1 个小圆，<strong>圆的总面积完全相等</strong>（都占正方形的 78.5%）！",
+    draw: (svg) => drawGarden(svg, 'plan3')
+  },
+  {
+    pill: "5. 完整对比与答题",
+    stageTitle: "自由沙盘：点下方按钮，随时切换 4 种方案对比！",
+    stageHint: "面积最大 + 花钱较少 = 最佳方案",
+    badge: "第 5 步 / 共 5 步 · 总结与规范作答",
+    heading: "最佳答案：装 1 个 4 m 喷头 + 2 个 2 m 喷头！",
+    talk: "把所有合法方案放在一张表里比一比，一眼看出冠军！<br>（注意：1 个 4 m + 1 个 3 m 放不下，因为两个圆心最远距离也不够 4+3=7 m，会重叠。）",
+    speech: "最后一步总结对比。在所有不重叠、不出界的方案中，安装1个4米喷头和2个2米喷头，喷洒面积最大达到75.36平方米，且只需要花85元，既省钱又浇得多，是最棒的方案！",
+    formulas: [
+      `答：安装 <span class="hl-g">1 个最远喷射 4 m 的喷头</span>和 <span class="hl-g">2 个最远喷射 2 m 的喷头</span>。`,
+      `理由：不重叠且不出界，喷洒面积最大（75.36 m²），且只需 85 元，比全装 2 m 喷头省 65 元。`
+    ],
+    tableHTML: `
+      <table class="cmp">
+        <thead><tr><th>方案</th><th>喷洒面积</th><th>总花费(含水管)</th><th>评价</th></tr></thead>
+        <tbody>
+          <tr><td>6 个 2 m</td><td>75.36 m²</td><td>150 元</td><td>面积大但太贵</td></tr>
+          <tr><td>2 个 3 m</td><td>56.52 m²</td><td>60 元</td><td>便宜但面积小</td></tr>
+          <tr class="best-row"><td>1 个 4m + 2 个 2m</td><td>75.36 m²</td><td>85 元</td><td>🏆 最佳方案！</td></tr>
+        </tbody>
+      </table>
+    `,
+    tip: "🏆 <strong>康宜专属大招</strong>：遇到“圆装进长方形”的问题，先看<strong>宽</strong>限制最大直径，再想<strong>能不能用 1 个大圆代替 4 个小圆</strong>，面积不变还能省钱！",
+    showSwitcher: ['out', 'plan1', 'plan2', 'plan3'],
+    draw: (svg) => drawGarden(svg, 'plan3')
+  }
+];
+
+let currentStep = 0;
+let currentMode = 'intro';
+let ttsEnabled = false;
+
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('ttsBtn');
+  btn.classList.toggle('active', ttsEnabled);
+  btn.textContent = ttsEnabled ? '🔊 语音朗读：开' : '🔇 语音朗读：关';
+  if (ttsEnabled) speak(STEPS[currentStep].speech);
+  else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function speak(text) {
+  if (!ttsEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.96;
+  window.speechSynthesis.speak(u);
+}
+
+function renderPills() {
+  document.getElementById('stepPills').innerHTML = STEPS.map((s, i) => `
+    <button class="step-pill ${i === currentStep ? 'active' : (i < currentStep ? 'done' : '')}" onclick="goStep(${i})">${s.pill}</button>
+  `).join('');
+}
+
+function goStep(idx) {
+  if (idx < 0 || idx >= STEPS.length) return;
+  currentStep = idx;
+  renderStep(currentStep, true);
+}
+
+const SWITCH_LABELS = {
+  out: { text: "❌ 试装 5m 喷头（出界）", cls: "bad" },
+  plan1: { text: "方案一：6 个 2m（150元）", cls: "" },
+  plan2: { text: "方案二：2 个 3m（60元）", cls: "" },
+  plan3: { text: "🏆 方案三：1个4m + 2个2m（85元）", cls: "best" }
+};
+
+function renderSwitcher(modes, activeMode) {
+  const sw = document.getElementById('planSwitcher');
+  if (!modes) { sw.style.display = 'none'; return; }
+  sw.style.display = 'flex';
+  sw.innerHTML = modes.map(m => {
+    const info = SWITCH_LABELS[m];
+    return `<button class="plan-btn ${info.cls} ${m === activeMode ? 'active' : ''}" onclick="switchGarden('${m}')">${info.text}</button>`;
+  }).join('');
+}
+
+function switchGarden(mode) {
+  currentMode = mode;
+  renderSwitcher(STEPS[currentStep].showSwitcher, mode);
+  drawGarden(document.getElementById('scene'), mode);
+}
+
+function renderStep(idx) {
+  const step = STEPS[idx];
+  renderPills();
+  document.getElementById('stageTitle').textContent = step.stageTitle;
+  document.getElementById('stageHint').textContent = step.stageHint;
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === STEPS.length - 1;
+  document.getElementById('nextBtn').textContent = idx === STEPS.length - 1 ? '已看完 ✓' : '下一步 →';
+
+  document.getElementById('explainBody').innerHTML = `
+    ${PROBLEM_HTML}
+    <div class="step-badge">${step.badge}</div>
+    <div class="step-heading">${step.heading}</div>
+    <div class="talk-bubble">${step.talk}</div>
+    ${step.tableHTML || ''}
+    <div class="formula-box">
+      <div class="formula-title">✏️ 关键计算</div>
+      ${step.formulas.map(f => `<div class="formula-line">${f}</div>`).join('')}
+    </div>
+    <div class="tip-box">${step.tip}</div>
+  `;
+
+  const defaultMode = idx === 0 ? 'intro' : (idx === 1 ? 'out' : (idx === 2 ? 'plan1' : 'plan3'));
+  currentMode = defaultMode;
+  renderSwitcher(step.showSwitcher, defaultMode);
+  step.draw(document.getElementById('scene'));
+  if (ttsEnabled) speak(step.speech);
+}
+
+/* Garden Coordinate System: 12m x 8m, scale = 42 px/m -> 504 x 336 px */
+function drawGarden(svg, mode) {
+  const S = 42; // px per meter
+  const ox = 128, oy = 62;
+  const W = 12 * S, H = 8 * S;
+
+  // Grid lines
+  let grid = '';
+  for (let i = 1; i < 12; i++) {
+    grid += `<line x1="${ox + i*S}" y1="${oy}" x2="${ox + i*S}" y2="${oy + H}" stroke="#bbf7d0" stroke-width="1"/>`;
+  }
+  for (let j = 1; j < 8; j++) {
+    grid += `<line x1="${ox}" y1="${oy + j*S}" x2="${ox + W}" y2="${oy + j*S}" stroke="#bbf7d0" stroke-width="1"/>`;
+  }
+
+  let overlay = '';
+  let statsText = '';
+  let statsColor = '#0f766e';
+
+  if (mode === 'intro') {
+    const cx = ox + 4 * S, cy = oy + 4 * S, r = 2 * S;
+    overlay = `
+      <circle class="spray-circle" cx="${cx}" cy="${cy}" r="${r}" fill="#38bdf8" fill-opacity="0.35" stroke="#0284c7" stroke-width="3"/>
+      <line x1="${cx}" y1="${cy}" x2="${cx + r}" y2="${cy}" stroke="#ea580c" stroke-width="3.5"/>
+      <circle cx="${cx}" cy="${cy}" r="6" fill="#0369a1"/>
+      <text x="${cx + r/2}" y="${cy - 10}" text-anchor="middle" font-size="16" font-weight="900" fill="#c2410c">半径 r</text>
+      <line x1="${cx - r}" y1="${cy + r + 18}" x2="${cx + r}" y2="${cy + r + 18}" stroke="#1d4ed8" stroke-width="2.5"/>
+      <text x="${cx}" y="${cy + r + 38}" text-anchor="middle" font-size="16" font-weight="800" fill="#1d4ed8">占地宽度 = 直径 2r</text>
+    `;
+    statsText = '菜地：长 12 m × 宽 8 m = 96 m²（喷头喷出的圆不能出绿色围栏）';
+  } else if (mode === 'out') {
+    const cx = ox + 6 * S, cy = oy + 4 * S, r = 5 * S;
+    overlay = `
+      <circle class="spray-circle" cx="${cx}" cy="${cy}" r="${r}" fill="#f87171" fill-opacity="0.28" stroke="#dc2626" stroke-width="3.5" stroke-dasharray="8 5"/>
+      <circle cx="${cx}" cy="${cy}" r="6" fill="#dc2626"/>
+      <text x="${cx}" y="${oy - 14}" text-anchor="middle" font-size="17" font-weight="900" fill="#dc2626">❌ 喷到菜地外面去了！（直径 10 m > 宽 8 m）</text>
+      <text x="${cx}" y="${cy + 6}" text-anchor="middle" font-size="20" font-weight="900" fill="#b91c1c">r = 5 m（淘汰！）</text>
+    `;
+    statsText = 'r = 5 m（直径 10 m）和 r = 6 m（直径 12 m）都超过菜地宽度 8 m，直接淘汰！';
+    statsColor = '#dc2626';
+  } else if (mode === 'plan1') {
+    const centers = [
+      [2,2],[6,2],[10,2],
+      [2,6],[6,6],[10,6]
+    ];
+    overlay = centers.map(([mx, my], idx) => `
+      <g class="spray-circle" style="animation-delay:${idx * 90}ms">
+        <circle cx="${ox + mx*S}" cy="${oy + my*S}" r="${2*S}" fill="#38bdf8" fill-opacity="0.38" stroke="#0284c7" stroke-width="2.5"/>
+        <circle cx="${ox + mx*S}" cy="${oy + my*S}" r="5" fill="#0369a1"/>
+        <text x="${ox + mx*S}" y="${oy + my*S - 10}" text-anchor="middle" font-size="14" font-weight="800" fill="#0369a1">r=2m</text>
+      </g>
+    `).join('');
+    statsText = '方案一（6 个 2m）：面积 75.36 m²（很满！）｜ 花费 6×20 + 6×5 = 150 元（太贵）';
+    statsColor = '#0284c7';
+  } else if (mode === 'plan2') {
+    const centers = [[3,3],[9,3]];
+    overlay = centers.map(([mx, my], idx) => `
+      <g class="spray-circle" style="animation-delay:${idx * 150}ms">
+        <circle cx="${ox + mx*S}" cy="${oy + my*S}" r="${3*S}" fill="#fbbf24" fill-opacity="0.38" stroke="#d97706" stroke-width="2.5"/>
+        <circle cx="${ox + mx*S}" cy="${oy + my*S}" r="5" fill="#b45309"/>
+        <text x="${ox + mx*S}" y="${oy + my*S - 10}" text-anchor="middle" font-size="16" font-weight="800" fill="#92400e">r=3m</text>
+      </g>
+    `).join('') + `
+      <rect x="${ox}" y="${oy + 6*S}" width="${W}" height="${2*S}" fill="#fef2f2" fill-opacity="0.65" stroke="#fca5a5" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="${ox + W/2}" y="${oy + 7*S + 6}" text-anchor="middle" font-size="16" font-weight="800" fill="#b91c1c">底下空出 2 米宽，什么喷头都塞不进去，太浪费啦！</text>
+    `;
+    statsText = '方案二（2 个 3m）：面积仅 56.52 m²（太小！）｜ 花费 2×25 + 2×5 = 60 元';
+    statsColor = '#b45309';
+  } else if (mode === 'plan3') {
+    overlay = `
+      <!-- Divider showing 8x8 + 4x8 split -->
+      <line x1="${ox + 8*S}" y1="${oy}" x2="${ox + 8*S}" y2="${oy + H}" stroke="#16a34a" stroke-width="3" stroke-dasharray="8 5"/>
+      <!-- Big r=4m circle -->
+      <g class="spray-circle">
+        <circle cx="${ox + 4*S}" cy="${oy + 4*S}" r="${4*S}" fill="#22c55e" fill-opacity="0.34" stroke="#15803d" stroke-width="3.5"/>
+        <circle cx="${ox + 4*S}" cy="${oy + 4*S}" r="6" fill="#15803d"/>
+        <text x="${ox + 4*S}" y="${oy + 4*S - 16}" text-anchor="middle" font-size="20" font-weight="900" fill="#14532d">1 个大喷头 (r = 4 m)</text>
+        <text x="${ox + 4*S}" y="${oy + 4*S + 26}" text-anchor="middle" font-size="16" font-weight="800" fill="#166534">面积 50.24 m² ＝ 4 个小圆！</text>
+      </g>
+      <!-- Two small r=2m circles -->
+      <g class="spray-circle" style="animation-delay:220ms">
+        <circle cx="${ox + 10*S}" cy="${oy + 2*S}" r="${2*S}" fill="#38bdf8" fill-opacity="0.42" stroke="#0284c7" stroke-width="3"/>
+        <circle cx="${ox + 10*S}" cy="${oy + 2*S}" r="5" fill="#0369a1"/>
+        <text x="${ox + 10*S}" y="${oy + 2*S - 10}" text-anchor="middle" font-size="15" font-weight="900" fill="#0369a1">r = 2 m</text>
+        <text x="${ox + 10*S}" y="${oy + 2*S + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">12.56 m²</text>
+      </g>
+      <g class="spray-circle" style="animation-delay:380ms">
+        <circle cx="${ox + 10*S}" cy="${oy + 6*S}" r="${2*S}" fill="#38bdf8" fill-opacity="0.42" stroke="#0284c7" stroke-width="3"/>
+        <circle cx="${ox + 10*S}" cy="${oy + 6*S}" r="5" fill="#0369a1"/>
+        <text x="${ox + 10*S}" y="${oy + 6*S - 10}" text-anchor="middle" font-size="15" font-weight="900" fill="#0369a1">r = 2 m</text>
+        <text x="${ox + 10*S}" y="${oy + 6*S + 22}" text-anchor="middle" font-size="13" font-weight="700" fill="#0369a1">12.56 m²</text>
+      </g>
+    `;
+    statsText = '🏆 最佳方案（1个4m + 2个2m）：面积 75.36 m²（满格！）｜ 花费 30+40+15 = 85 元（狂省65元）';
+    statsColor = '#15803d';
+  }
+
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="450" rx="16" fill="#fafcff"/>
+    <!-- Garden Rectangle -->
+    <rect x="${ox}" y="${oy}" width="${W}" height="${H}" fill="#ecfdf5" stroke="#16a34a" stroke-width="4" rx="4"/>
+    ${grid}
+
+    <!-- Dimensions -->
+    <text x="${ox + W/2}" y="${oy - 14}" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d" opacity="${mode === 'out' ? 0 : 1}">←——— 菜地长 12 m ———→</text>
+    <text x="${ox - 24}" y="${oy + H/2}" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d" transform="rotate(-90 ${ox - 24} ${oy + H/2})">← 宽 8 m →</text>
+
+    ${overlay}
+
+    <!-- Bottom Status Strip -->
+    <rect x="36" y="408" width="688" height="34" rx="10" fill="#f1f5f9"/>
+    <text x="380" y="431" text-anchor="middle" font-size="15" font-weight="800" fill="${statsColor}">${statsText}</text>
+  `;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') goStep(currentStep + 1);
+  else if (e.key === 'ArrowLeft') goStep(currentStep - 1);
+  else if (e.key === ' ') { e.preventDefault(); renderStep(currentStep, true); }
+});
+
+renderStep(0, true);
+</script>
+</body>
+</html>

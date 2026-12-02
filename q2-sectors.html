@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>第2题：三个扇形的圆心角 — 康宜的数学动画课</title>
+<style>
+  :root {
+    --bg: #f6f8fc;
+    --card: #ffffff;
+    --ink: #1e293b;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --blue: #2563eb;
+    --blue-bg: #eff6ff;
+    --orange: #ea580c;
+    --orange-bg: #fff7ed;
+    --green: #16a34a;
+    --green-bg: #f0fdf4;
+    --purple: #7c3aed;
+    --purple-bg: #f5f3ff;
+    --pink: #db2777;
+    --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Microsoft YaHei", "PingFang SC", -apple-system, BlinkMacSystemFont, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  header {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 14px; }
+  .back-btn {
+    text-decoration: none;
+    color: var(--blue);
+    background: var(--blue-bg);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .back-btn:hover { background: #dbeafe; }
+  .title-wrap h1 { font-size: 19px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .tag {
+    font-size: 12px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: var(--purple-bg);
+    color: var(--purple);
+    font-weight: 600;
+  }
+  .tts-btn {
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--ink);
+    padding: 7px 14px;
+    border-radius: 999px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  .tts-btn.active {
+    background: var(--green-bg);
+    border-color: #86efac;
+    color: var(--green);
+    font-weight: 600;
+  }
+  .step-pills { display: flex; gap: 6px; align-items: center; }
+  .step-pill {
+    padding: 5px 12px;
+    border-radius: 999px;
+    font-size: 13px;
+    border: 1px solid var(--border);
+    background: #fff;
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .step-pill.active { background: var(--blue); color: #fff; border-color: var(--blue); font-weight: 600; }
+  .step-pill.done { background: var(--blue-bg); color: var(--blue); border-color: #bfdbfe; }
+
+  main {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 1.55fr 1fr;
+    gap: 18px;
+    padding: 18px 24px;
+    min-height: 0;
+  }
+  .stage-card, .explain-card {
+    background: var(--card);
+    border-radius: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    min-height: 0;
+  }
+  .stage-header {
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fafcff;
+  }
+  .stage-title { font-size: 15px; font-weight: 700; color: var(--purple); }
+  .stage-hint { font-size: 13px; color: var(--muted); }
+  .stage-body {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 14px;
+    overflow: hidden;
+  }
+  svg#scene { width: 100%; height: 100%; max-height: 540px; display: block; }
+
+  .explain-body {
+    flex: 1;
+    padding: 20px 22px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .problem-box {
+    background: #f8fafc;
+    border-left: 4px solid var(--purple);
+    padding: 12px 14px;
+    border-radius: 10px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #334155;
+  }
+  .problem-box summary { cursor: pointer; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+  .hl-a { background: #ffedd5; color: #c2410c; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+  .hl-b { background: #dbeafe; color: #1d4ed8; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+  .hl-c { background: #dcfce7; color: #15803d; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+  .hl-p { background: #f3e8ff; color: #7e22ce; padding: 1px 6px; border-radius: 4px; font-weight: 700; }
+
+  .step-badge {
+    display: inline-flex;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--purple);
+    background: var(--purple-bg);
+    padding: 4px 12px;
+    border-radius: 999px;
+    width: fit-content;
+  }
+  .step-heading { font-size: 21px; font-weight: 800; color: var(--ink); line-height: 1.35; }
+  .talk-bubble {
+    background: #fffbeb;
+    border: 1.5px solid #fde68a;
+    border-radius: 14px;
+    padding: 14px 16px;
+    font-size: 15.5px;
+    line-height: 1.75;
+    color: #451a03;
+  }
+  .formula-box {
+    background: #f8fafc;
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .formula-title { font-size: 13px; font-weight: 700; color: var(--muted); }
+  .formula-line { font-size: 17px; font-weight: 700; line-height: 1.6; font-family: "Consolas", "Microsoft YaHei", monospace; }
+  .tip-box {
+    background: var(--green-bg);
+    border: 1px solid #bbf7d0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.65;
+    color: #166534;
+  }
+  .compare-box {
+    background: #f5f3ff;
+    border: 1px solid #ddd6fe;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.7;
+    color: #4c1d95;
+  }
+
+  footer {
+    background: #fff;
+    border-top: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+  }
+  .shortcuts { font-size: 13px; color: var(--muted); }
+  .shortcuts kbd { background: #f1f5f9; border: 1px solid #cbd5e1; border-radius: 5px; padding: 2px 6px; font-size: 12px; }
+  .controls { display: flex; gap: 12px; }
+  .btn {
+    border: none;
+    padding: 10px 22px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn-secondary { background: #f1f5f9; color: var(--ink); }
+  .btn-replay { background: var(--orange-bg); color: var(--orange); border: 1px solid #fed7aa; }
+  .btn-primary { background: var(--blue); color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.28); }
+
+  .fade-in { animation: fadeIn .55s ease forwards; }
+  .pop-in { animation: popIn .5s cubic-bezier(.34,1.56,.64,1) forwards; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes popIn { from { opacity: 0; transform: scale(.86); } to { opacity: 1; transform: scale(1); } }
+  .sector-hover { cursor: pointer; transition: transform .25s ease, filter .25s ease; transform-origin: 380px 250px; }
+  .sector-hover:hover { filter: brightness(1.06); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <a class="back-btn" href="index.html">← 返回题库</a>
+    <div class="title-wrap">
+      <h1>第 2 题：三个扇形的圆心角 <span class="tag">切蛋糕份数法 · 方程打通</span></h1>
+    </div>
+  </div>
+  <div class="step-pills" id="stepPills"></div>
+  <div class="header-right">
+    <button class="tts-btn" id="ttsBtn" onclick="toggleTTS()">🔇 语音朗读：关</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div class="stage-header">
+      <span class="stage-title" id="stageTitle">动画演示舞台</span>
+      <span class="stage-hint" id="stageHint">跟着动画一步步看懂</span>
+    </div>
+    <div class="stage-body">
+      <svg id="scene" viewBox="0 0 760 500" xmlns="http://www.w3.org/2000/svg"></svg>
+    </div>
+  </section>
+
+  <section class="explain-card">
+    <div class="explain-body" id="explainBody"></div>
+  </section>
+</main>
+
+<footer>
+  <div class="shortcuts">
+    快捷键：<kbd>←</kbd> 上一步 · <kbd>空格</kbd> 重播当前动画 · <kbd>→</kbd> 下一步
+  </div>
+  <div class="controls">
+    <button class="btn btn-secondary" id="prevBtn" onclick="goStep(currentStep - 1)">← 上一步</button>
+    <button class="btn btn-replay" onclick="renderStep(currentStep, true)">↻ 重播动画</button>
+    <button class="btn btn-primary" id="nextBtn" onclick="goStep(currentStep + 1)">下一步 →</button>
+  </div>
+</footer>
+
+<script>
+const PROBLEM_HTML = `
+  <details class="problem-box" open>
+    <summary>📖 原题回顾（点击可折叠）</summary>
+    乐乐把一张圆形纸分成了 <span class="hl-a">A</span>、<span class="hl-b">B</span>、<span class="hl-c">C</span> 三个扇形，其中 <span class="hl-a">A 扇形</span>的圆心角是 <span class="hl-b">B 扇形</span>的 <b>2 倍</b>，<span class="hl-c">C 扇形</span>的圆心角是 <span class="hl-a">A 扇形</span>的 <b>3/4</b>，那么这三个扇形的圆心角各是多少度？
+  </details>
+`;
+
+const STEPS = [
+  {
+    pill: "1. 找隐藏条件",
+    stageTitle: "一张完整的圆形纸 = 360°",
+    stageHint: "看圆心角转满一整圈",
+    badge: "第 1 步 / 共 5 步 · 挖出隐藏条件",
+    heading: "题目没写总度数，但我们一眼就知道！",
+    talk: "乐乐把<strong>一整张圆形纸</strong>剪成了 A、B、C 三个扇形。<br>不管怎么剪，把这三个扇形的尖角拼回圆心，合起来永远是一个<strong>周角 = 360°</strong>！<br>所以隐藏的大条件就是：<span class='hl-a'>A</span> + <span class='hl-b'>B</span> + <span class='hl-c'>C</span> = <strong>360°</strong>。",
+    speech: "第一步，挖出隐藏条件。乐乐把一整张圆形纸分成A、B、C三个扇形，它们拼回圆心正好转满一整圈，所以三个圆心角加起来一定是360度！",
+    formulas: [
+      `<span class="hl-a">∠A</span> + <span class="hl-b">∠B</span> + <span class="hl-c">∠C</span> = <span class="hl-p">360°</span>`
+    ],
+    tip: "💡 <strong>读题雷达</strong>：在圆和扇形的题目里，看到“把一张圆形纸分成几个扇形”，立刻在脑子里点亮 <strong>360°</strong>！",
+    draw: drawStep1
+  },
+  {
+    pill: "2. 切蛋糕定份数",
+    stageTitle: "巧选“小蛋糕块”，告别讨厌的分数！",
+    stageHint: "为什么把 A 切成 4 份最聪明？",
+    badge: "第 2 步 / 共 5 步 · 把倍数和分数变成“几块蛋糕”",
+    heading: "巧设 A = 4 份，B 和 C 瞬间变成整数块！",
+    talk: "题目里有分数 <b>3/4</b>，直接算容易晕。我们来玩<strong>切蛋糕</strong>：<br>• 既然 C 是 A 的 <b>3/4</b>，那我们就把 <span class='hl-a'>A 切成 4 块</span>一样大的小蛋糕！<br>• 因为 A 是 B 的 2 倍（也就是说 B 是 A 的一半），4 块的一半就是 <span class='hl-b'>B = 2 块</span>！<br>• C 是 A 的 3/4，4 块里拿 3 块，所以 <span class='hl-c'>C = 3 块</span>！",
+    speech: "第二步，用切蛋糕法避开分数！因为C是A的四分之三，我们聪明地把A切成4块一样大的小蛋糕。A是B的2倍，所以B是A的一半，占2块；C是A的四分之三，占3块！",
+    formulas: [
+      `设 <span class="hl-a">A = 4 份</span>`,
+      `则 <span class="hl-b">B = 4 ÷ 2 = 2 份</span>`,
+      `且 <span class="hl-c">C = 4 × 3/4 = 3 份</span>`
+    ],
+    tip: "💡 <strong>绝妙技巧</strong>：看到“谁是谁的 3/4”，就把“的”前面的那个数设成<strong>分母的倍数（4 份）</strong>，一下子全变整数，再也不用算分数通分！",
+    draw: drawStep2
+  },
+  {
+    pill: "3. 拼回整圆算 1 份",
+    stageTitle: "9 块一样大的小蛋糕，拼成 360° 大圆盘！",
+    stageHint: "看看每 1 小块是多少度",
+    badge: "第 3 步 / 共 5 步 · 算清每一小块的度数",
+    heading: "一共 9 块小蛋糕 = 360°，每块几度？",
+    talk: "数一数，三个扇形合起来一共有几块小蛋糕？<br><span class='hl-a'>4 块</span> + <span class='hl-b'>2 块</span> + <span class='hl-c'>3 块</span> = <strong>9 块</strong>！<br>这 9 块一模一样的小蛋糕拼在一起正好是 <strong>360°</strong>。<br>那每一小块就是：<strong>360° ÷ 9 = 40°</strong>！",
+    speech: "第三步，把9块一样大的小蛋糕拼回大圆盘！4加2加3一共是9块，合起来是360度，那么每1小块就是360除以9，等于40度！",
+    formulas: [
+      `总份数：<span class="hl-a">4</span> + <span class="hl-b">2</span> + <span class="hl-c">3</span> = <span class="hl-p">9（份）</span>`,
+      `每 1 份：<span class="hl-p">360°</span> ÷ 9 = <span class="hl-p">40°</span>`
+    ],
+    tip: "💡 <strong>超好算</strong>：36 ÷ 9 = 4，后面添个 0 就是 40°，口算 1 秒就能算出来！",
+    draw: drawStep3
+  },
+  {
+    pill: "4. 合并出答案",
+    stageTitle: "把各自的小块合并，答案立刻揭晓！",
+    stageHint: "点击或悬停三个扇形可以检查关系",
+    badge: "第 4 步 / 共 5 步 · 合并算最终度数",
+    heading: "各自领走自己的小块，乘以 40° 就搞定！",
+    talk: "每一小块都是 <strong>40°</strong>，现在各领各的：<br>• <span class='hl-a'>A 扇形</span> 占 4 块：4 × 40° = <strong>160°</strong><br>• <span class='hl-b'>B 扇形</span> 占 2 块：2 × 40° = <strong>80°</strong><br>• <span class='hl-c'>C 扇形</span> 占 3 块：3 × 40° = <strong>120°</strong>",
+    speech: "第四步，各自合并算结果。每1小块是40度，A占4块，4乘40等于160度；B占2块，2乘40等于80度；C占3块，3乘40等于120度！",
+    formulas: [
+      `<span class="hl-a">A 扇形</span>：4 × 40° = <span class="hl-a">160°</span>`,
+      `<span class="hl-b">B 扇形</span>：2 × 40° = <span class="hl-b">80°</span>`,
+      `<span class="hl-c">C 扇形</span>：3 × 40° = <span class="hl-c">120°</span>`
+    ],
+    tip: "✅ <strong>顺手验算</strong>：160° + 80° + 120° = 360°；160° 是 80° 的 2 倍；120° ÷ 160° = 3/4，三条全对！",
+    draw: drawStep4
+  },
+  {
+    pill: "5. 方程法对照",
+    stageTitle: "两种方法打通：切蛋糕法 vs 列方程法",
+    stageHint: "原来作业本上的红笔方程，和切蛋糕是一回事！",
+    badge: "第 5 步 / 共 5 步 · 融会贯通",
+    heading: "为什么作业本上老师写的是 9/4 x = 360？",
+    talk: "看看课本上常用的<strong>列方程法</strong>：设 A = x，那么 B = 1/2 x，C = 3/4 x。<br>把它们通分加起来：<strong>x + 1/2 x + 3/4 x = 9/4 x = 360°</strong>！<br>你看懂那个 <strong>9/4</strong> 了吗？就是把 A 当成 <strong>4 份</strong>，三个加起来一共 <strong>9 份</strong>呀！两种方法本质完全一样！",
+    speech: "第五步，把切蛋糕法和作业本上的方程法打通。设A为x，B是二分之一x，C是四分之三x，加起来等于四分之九x等于360度。其实四分之九，指的就是A占4份、总共占9份！",
+    formulas: [
+      `解：设 A 扇形圆心角为 x°`,
+      `x + (1/2)x + (3/4)x = 360`,
+      `(9/4)x = 360  ⇒  x = 360 × (4/9) = <span class="hl-a">160</span>`,
+      `B = 160 × 1/2 = <span class="hl-b">80°</span>，C = 160 × 3/4 = <span class="hl-c">120°</span>`
+    ],
+    tip: "🏆 <strong>康宜专属大招</strong>：做填空选择题用<strong>切蛋糕份数法</strong>最快；做解答题写<strong>份数法</strong>或<strong>方程法</strong>都可以，写方程时把“中间桥梁 A”设为 x 最省事！",
+    draw: drawStep5
+  }
+];
+
+let currentStep = 0;
+let ttsEnabled = false;
+let animTimers = [];
+
+function clearTimers() { animTimers.forEach(t => clearTimeout(t)); animTimers = []; }
+function toggleTTS() {
+  ttsEnabled = !ttsEnabled;
+  const btn = document.getElementById('ttsBtn');
+  btn.classList.toggle('active', ttsEnabled);
+  btn.textContent = ttsEnabled ? '🔊 语音朗读：开' : '🔇 语音朗读：关';
+  if (ttsEnabled) speak(STEPS[currentStep].speech);
+  else if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+function speak(text) {
+  if (!ttsEnabled || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'zh-CN'; u.rate = 0.96;
+  window.speechSynthesis.speak(u);
+}
+
+function polarToCartesian(cx, cy, r, deg) {
+  const rad = (deg - 90) * Math.PI / 180;
+  return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+function sectorPath(cx, cy, r, startDeg, endDeg) {
+  const s = polarToCartesian(cx, cy, r, startDeg);
+  const e = polarToCartesian(cx, cy, r, endDeg);
+  const largeArc = endDeg - startDeg > 180 ? 1 : 0;
+  return `M ${cx} ${cy} L ${s.x.toFixed(2)} ${s.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} 1 ${e.x.toFixed(2)} ${e.y.toFixed(2)} Z`;
+}
+
+function renderPills() {
+  document.getElementById('stepPills').innerHTML = STEPS.map((s, i) => `
+    <button class="step-pill ${i === currentStep ? 'active' : (i < currentStep ? 'done' : '')}" onclick="goStep(${i})">${s.pill}</button>
+  `).join('');
+}
+
+function goStep(idx) {
+  if (idx < 0 || idx >= STEPS.length) return;
+  currentStep = idx;
+  renderStep(currentStep, true);
+}
+
+function renderStep(idx, animate) {
+  clearTimers();
+  const step = STEPS[idx];
+  renderPills();
+  document.getElementById('stageTitle').textContent = step.stageTitle;
+  document.getElementById('stageHint').textContent = step.stageHint;
+  document.getElementById('prevBtn').disabled = idx === 0;
+  document.getElementById('nextBtn').disabled = idx === STEPS.length - 1;
+  document.getElementById('nextBtn').textContent = idx === STEPS.length - 1 ? '已看完 ✓' : '下一步 →';
+
+  document.getElementById('explainBody').innerHTML = `
+    ${PROBLEM_HTML}
+    <div class="step-badge">${step.badge}</div>
+    <div class="step-heading">${step.heading}</div>
+    <div class="talk-bubble">${step.talk}</div>
+    <div class="formula-box">
+      <div class="formula-title">✏️ 这一步的算式</div>
+      ${step.formulas.map(f => `<div class="formula-line">${f}</div>`).join('')}
+    </div>
+    <div class="tip-box">${step.tip}</div>
+  `;
+
+  step.draw(document.getElementById('scene'), animate);
+  if (ttsEnabled) speak(step.speech);
+}
+
+function drawStep1(svg, animate) {
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="500" rx="16" fill="#fafcff"/>
+    <text x="380" y="46" text-anchor="middle" font-size="22" font-weight="800" fill="#1e293b">一张完整的圆形纸，绕圆心一圈是 360°</text>
+    <circle cx="380" cy="255" r="165" fill="#f1f5f9" stroke="#94a3b8" stroke-width="3"/>
+    <!-- Animated sweep ring -->
+    <circle id="sweep" cx="380" cy="255" r="82" fill="none" stroke="#8b5cf6" stroke-width="165"
+      stroke-dasharray="516" stroke-dashoffset="${animate ? 516 : 0}" transform="rotate(-90 380 255)" opacity="0.22"/>
+    <!-- 3 tentative sectors -->
+    <g id="sec3" opacity="${animate ? 0 : 1}">
+      <path d="${sectorPath(380, 255, 165, 0, 160)}" fill="#fb923c" fill-opacity="0.72" stroke="#fff" stroke-width="4"/>
+      <path d="${sectorPath(380, 255, 165, 160, 240)}" fill="#3b82f6" fill-opacity="0.72" stroke="#fff" stroke-width="4"/>
+      <path d="${sectorPath(380, 255, 165, 240, 360)}" fill="#22c55e" fill-opacity="0.72" stroke="#fff" stroke-width="4"/>
+      <text x="470" y="235" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">A = ?</text>
+      <text x="342" y="348" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">B = ?</text>
+      <text x="290" y="205" text-anchor="middle" font-size="28" font-weight="900" fill="#fff">C = ?</text>
+    </g>
+    <circle cx="380" cy="255" r="44" fill="#fff" stroke="#7c3aed" stroke-width="3"/>
+    <text x="380" y="263" text-anchor="middle" font-size="22" font-weight="900" fill="#7c3aed">360°</text>
+    <text x="380" y="462" text-anchor="middle" font-size="18" font-weight="800" fill="#475569">A + B + C 拼起来 = 一整个圆 = 360°</text>
+  `;
+  if (!animate) return;
+  animTimers.push(setTimeout(() => {
+    const sw = svg.querySelector('#sweep');
+    if (sw) { sw.style.transition = 'stroke-dashoffset 1s ease'; sw.setAttribute('stroke-dashoffset', '0'); }
+  }, 120));
+  animTimers.push(setTimeout(() => {
+    const s3 = svg.querySelector('#sec3');
+    if (s3) { s3.setAttribute('opacity', '1'); s3.classList.add('fade-in'); }
+  }, 1150));
+}
+
+function drawCakeRow(x0, y0, count, color, stroke, label, sublabel, id) {
+  let blocks = '';
+  for (let i = 0; i < count; i++) {
+    const x = x0 + i * 74;
+    blocks += `
+      <g>
+        <rect x="${x}" y="${y0}" width="64" height="58" rx="12" fill="${color}" stroke="${stroke}" stroke-width="2.5"/>
+        <text x="${x + 32}" y="${y0 + 36}" text-anchor="middle" font-size="18" font-weight="800" fill="#fff">1 份</text>
+      </g>
+    `;
+  }
+  return `
+    <g id="${id}" opacity="0">
+      <text x="65" y="${y0 + 28}" font-size="22" font-weight="900" fill="${stroke}">${label}</text>
+      <text x="65" y="${y0 + 52}" font-size="14" font-weight="700" fill="#64748b">${sublabel}</text>
+      ${blocks}
+      <text x="${x0 + count * 74 + 18}" y="${y0 + 37}" font-size="20" font-weight="900" fill="${stroke}">= ${count} 份</text>
+    </g>
+  `;
+}
+
+function drawStep2(svg, animate) {
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="500" rx="16" fill="#fafcff"/>
+    <text x="380" y="46" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">把 A 当作“切蛋糕标准”，全部变成一样的整数份！</text>
+
+    ${drawCakeRow(230, 95, 4, '#fb923c', '#c2410c', '扇形 A', '先切成 4 份', 'rowA')}
+    ${drawCakeRow(230, 200, 2, '#3b82f6', '#1d4ed8', '扇形 B', 'A 是 B 的 2 倍 → B 是 A 的一半', 'rowB')}
+    ${drawCakeRow(230, 305, 3, '#22c55e', '#15803d', '扇形 C', 'C 是 A 的 3/4 → 4 份里取 3 份', 'rowC')}
+
+    <g id="sumBanner" opacity="0">
+      <rect x="110" y="405" width="540" height="62" rx="16" fill="#f5f3ff" stroke="#c4b5fd" stroke-width="2.5"/>
+      <text x="380" y="443" text-anchor="middle" font-size="21" font-weight="900" fill="#6d28d9">
+        合起来一共：4 + 2 + 3 = 9 份（完全没有分数啦！）
+      </text>
+    </g>
+  `;
+  const ids = ['#rowA', '#rowB', '#rowC', '#sumBanner'];
+  ids.forEach((sel, idx) => {
+    const show = () => {
+      const el = svg.querySelector(sel);
+      if (el) { el.setAttribute('opacity', '1'); el.classList.add('fade-in'); }
+    };
+    if (!animate) show();
+    else animTimers.push(setTimeout(show, 200 + idx * 550));
+  });
+}
+
+function drawStep3(svg, animate) {
+  const cx = 380, cy = 260, r = 172;
+  const sliceColors = [
+    '#fb923c','#fb923c','#fb923c','#fb923c',
+    '#3b82f6','#3b82f6',
+    '#22c55e','#22c55e','#22c55e'
+  ];
+  let slices = '';
+  for (let i = 0; i < 9; i++) {
+    const a1 = i * 40;
+    const a2 = (i + 1) * 40;
+    const mid = (a1 + a2) / 2;
+    const p = polarToCartesian(cx, cy, 118, mid);
+    slices += `
+      <g id="slice-${i}" opacity="${animate ? 0 : 1}">
+        <path d="${sectorPath(cx, cy, r, a1, a2)}" fill="${sliceColors[i]}" stroke="#ffffff" stroke-width="3.5"/>
+        <text x="${p.x.toFixed(1)}" y="${(p.y + 6).toFixed(1)}" text-anchor="middle" font-size="18" font-weight="900" fill="#fff">40°</text>
+      </g>
+    `;
+  }
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="500" rx="16" fill="#fafcff"/>
+    <text x="380" y="44" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">9 块小蛋糕拼满 360°，每 1 块 = 360° ÷ 9 = 40°</text>
+    <circle cx="${cx}" cy="${cy}" r="${r}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 4"/>
+    ${slices}
+    <circle cx="${cx}" cy="${cy}" r="36" fill="#fff" stroke="#7c3aed" stroke-width="3"/>
+    <text x="${cx}" y="${cy + 7}" text-anchor="middle" font-size="18" font-weight="900" fill="#7c3aed">9 份</text>
+
+    <!-- Legend -->
+    <g transform="translate(155, 456)">
+      <rect x="0" y="0" width="18" height="18" rx="4" fill="#fb923c"/>
+      <text x="26" y="15" font-size="15" font-weight="700" fill="#334155">A：4 块</text>
+      <rect x="155" y="0" width="18" height="18" rx="4" fill="#3b82f6"/>
+      <text x="181" y="15" font-size="15" font-weight="700" fill="#334155">B：2 块</text>
+      <rect x="310" y="0" width="18" height="18" rx="4" fill="#22c55e"/>
+      <text x="336" y="15" font-size="15" font-weight="700" fill="#334155">C：3 块</text>
+    </g>
+  `;
+  if (!animate) return;
+  for (let i = 0; i < 9; i++) {
+    animTimers.push(setTimeout(() => {
+      const el = svg.querySelector(`#slice-${i}`);
+      if (el) { el.setAttribute('opacity', '1'); el.classList.add('fade-in'); }
+    }, 150 + i * 210));
+  }
+}
+
+function drawStep4(svg) {
+  const cx = 300, cy = 260, r = 170;
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="500" rx="16" fill="#fafcff"/>
+    <text x="380" y="42" text-anchor="middle" font-size="21" font-weight="800" fill="#166534">🎉 合并完成！三个扇形的真实大小如下：</text>
+
+    <!-- Merged Sectors -->
+    <g class="pop-in">
+      <path class="sector-hover" d="${sectorPath(cx, cy, r, 0, 160)}" fill="#fb923c" stroke="#fff" stroke-width="5"/>
+      <path class="sector-hover" d="${sectorPath(cx, cy, r, 160, 240)}" fill="#3b82f6" stroke="#fff" stroke-width="5"/>
+      <path class="sector-hover" d="${sectorPath(cx, cy, r, 240, 360)}" fill="#22c55e" stroke="#fff" stroke-width="5"/>
+
+      <!-- Faint inner 40-deg dividers -->
+      ${[40,80,120,200,280,320].map(a => {
+        const p = polarToCartesian(cx, cy, r, a);
+        return `<line x1="${cx}" y1="${cy}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#fff" stroke-width="1.5" stroke-dasharray="5 5" opacity="0.6"/>`;
+      }).join('')}
+
+      <text x="392" y="235" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">A 扇形</text>
+      <text x="392" y="268" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">160°</text>
+
+      <text x="260" y="352" text-anchor="middle" font-size="22" font-weight="900" fill="#fff">B 扇形</text>
+      <text x="260" y="382" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">80°</text>
+
+      <text x="208" y="200" text-anchor="middle" font-size="24" font-weight="900" fill="#fff">C 扇形</text>
+      <text x="208" y="232" text-anchor="middle" font-size="26" font-weight="900" fill="#fff">120°</text>
+    </g>
+
+    <!-- Right Result Cards -->
+    <g transform="translate(505, 110)">
+      <rect x="0" y="0" width="220" height="82" rx="16" fill="#fff7ed" stroke="#fb923c" stroke-width="2.5"/>
+      <text x="110" y="32" text-anchor="middle" font-size="16" font-weight="800" fill="#c2410c">A = 4 份 × 40°</text>
+      <text x="110" y="66" text-anchor="middle" font-size="28" font-weight="900" fill="#ea580c">160°</text>
+
+      <rect x="0" y="102" width="220" height="82" rx="16" fill="#eff6ff" stroke="#60a5fa" stroke-width="2.5"/>
+      <text x="110" y="134" text-anchor="middle" font-size="16" font-weight="800" fill="#1d4ed8">B = 2 份 × 40°</text>
+      <text x="110" y="168" text-anchor="middle" font-size="28" font-weight="900" fill="#2563eb">80°</text>
+
+      <rect x="0" y="204" width="220" height="82" rx="16" fill="#f0fdf4" stroke="#4ade80" stroke-width="2.5"/>
+      <text x="110" y="236" text-anchor="middle" font-size="16" font-weight="800" fill="#15803d">C = 3 份 × 40°</text>
+      <text x="110" y="270" text-anchor="middle" font-size="28" font-weight="900" fill="#16a34a">120°</text>
+    </g>
+  `;
+}
+
+function drawStep5(svg) {
+  svg.innerHTML = `
+    <rect x="0" y="0" width="760" height="500" rx="16" fill="#fafcff"/>
+    <text x="380" y="46" text-anchor="middle" font-size="21" font-weight="800" fill="#1e293b">两种解法对照：其实它们说的是同一件事！</text>
+
+    <!-- Left Method -->
+    <g transform="translate(40, 82)">
+      <rect x="0" y="0" width="320" height="370" rx="20" fill="#fff7ed" stroke="#fb923c" stroke-width="2.5"/>
+      <rect x="0" y="0" width="320" height="52" rx="20" fill="#ea580c"/>
+      <rect x="0" y="30" width="320" height="22" fill="#ea580c"/>
+      <text x="160" y="34" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">🍰 方法一：切蛋糕份数法</text>
+
+      <text x="160" y="96" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">把 A 切成 4 份</text>
+      <text x="160" y="136" text-anchor="middle" font-size="17" font-weight="700" fill="#1d4ed8">B 是 2 份</text>
+      <text x="160" y="176" text-anchor="middle" font-size="17" font-weight="700" fill="#15803d">C 是 3 份</text>
+      <line x1="35" y1="205" x2="285" y2="205" stroke="#fed7aa" stroke-width="2"/>
+      <text x="160" y="242" text-anchor="middle" font-size="18" font-weight="800" fill="#c2410c">共 9 份 = 360°</text>
+      <text x="160" y="280" text-anchor="middle" font-size="18" font-weight="800" fill="#c2410c">1 份 = 40°</text>
+      <rect x="30" y="302" width="260" height="46" rx="12" fill="#fff" stroke="#fb923c" stroke-width="2"/>
+      <text x="160" y="332" text-anchor="middle" font-size="16" font-weight="800" fill="#ea580c">优点：纯整数心算，不易错！</text>
+    </g>
+
+    <!-- Equal Bridge -->
+    <text x="380" y="275" text-anchor="middle" font-size="30" font-weight="900" fill="#7c3aed">＝</text>
+
+    <!-- Right Method -->
+    <g transform="translate(400, 82)">
+      <rect x="0" y="0" width="320" height="370" rx="20" fill="#f5f3ff" stroke="#a78bfa" stroke-width="2.5"/>
+      <rect x="0" y="0" width="320" height="52" rx="20" fill="#7c3aed"/>
+      <rect x="0" y="30" width="320" height="22" fill="#7c3aed"/>
+      <text x="160" y="34" text-anchor="middle" font-size="19" font-weight="800" fill="#fff">📝 方法二：设未知数 x 方程法</text>
+
+      <text x="160" y="96" text-anchor="middle" font-size="17" font-weight="700" fill="#334155">设 A = x（也就是 4/4 x）</text>
+      <text x="160" y="136" text-anchor="middle" font-size="17" font-weight="700" fill="#1d4ed8">B = 1/2 x（也就是 2/4 x）</text>
+      <text x="160" y="176" text-anchor="middle" font-size="17" font-weight="700" fill="#15803d">C = 3/4 x</text>
+      <line x1="35" y1="205" x2="285" y2="205" stroke="#ddd6fe" stroke-width="2"/>
+      <text x="160" y="242" text-anchor="middle" font-size="18" font-weight="800" fill="#6d28d9">(9/4) x = 360°</text>
+      <text x="160" y="280" text-anchor="middle" font-size="18" font-weight="800" fill="#6d28d9">x = 360 × 4/9 = 160°</text>
+      <rect x="30" y="302" width="260" height="46" rx="12" fill="#fff" stroke="#a78bfa" stroke-width="2"/>
+      <text x="160" y="332" text-anchor="middle" font-size="16" font-weight="800" fill="#7c3aed">优点：通用标准，考试规范！</text>
+    </g>
+  `;
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight') goStep(currentStep + 1);
+  else if (e.key === 'ArrowLeft') goStep(currentStep - 1);
+  else if (e.key === ' ') { e.preventDefault(); renderStep(currentStep, true); }
+});
+
+renderStep(0, true);
+</script>
+</body>
+</html>
