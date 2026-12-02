@@ -1,7 +1,7 @@
 // DIY 拍照识题 → 自动生成交互动画模块（支持熟人口令中转模式 & Gemini 直连模式）
 (function () {
   // 等 Cloudflare Worker 部署完成后，把你的 Worker 地址填在这里，熟人就只需输入密码！
-  const DEFAULT_PROXY_URL = '';
+  const DEFAULT_PROXY_URL = 'https://math-diy.tantud40.workers.dev';
   const STORAGE_KEY_PROBLEMS = 'kangyi_math_diy_problems_v1';
   const STORAGE_KEY_CONFIG = 'kangyi_math_diy_config_v1';
 
