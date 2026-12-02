@@ -425,8 +425,8 @@
               </div>
             </div>
 
-            <div class="diy-status" id="diyStatus"></div>
           </div>
+          <div class="diy-status" id="diyStatus" style="margin:0 22px 10px;"></div>
           <div class="diy-foot">
             <button class="btn btn-secondary" id="diyCancelBtn">取消</button>
             <button class="btn btn-primary" id="diySubmitBtn">🚀 识图并生成动画</button>
