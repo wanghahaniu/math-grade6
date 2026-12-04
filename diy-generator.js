@@ -203,6 +203,51 @@
     });
   }
 
+  function repairJsonString(jsonStr) {
+    let out = '';
+    let inString = false;
+    for (let i = 0; i < jsonStr.length; i++) {
+      const ch = jsonStr[i];
+      const code = ch.charCodeAt(0);
+      if (inString) {
+        if (ch === '\\') {
+          const next = jsonStr[i + 1];
+          if (next === undefined) {
+            out += '\\\\';
+          } else if ('"\\/bfnrt'.includes(next)) {
+            out += ch + next;
+            i++;
+          } else if (next === 'u' && /^[0-9a-fA-F]{4}$/.test(jsonStr.slice(i + 2, i + 6))) {
+            out += jsonStr.slice(i, i + 6);
+            i += 5;
+          } else {
+            // 非法反斜杠转义（如 \s, \', \a 等），自动补齐转义
+            out += '\\\\' + next;
+            i++;
+          }
+        } else if (ch === '"') {
+          inString = false;
+          out += ch;
+        } else if (code < 0x20) {
+          // 字符串内部出现未转义控制字符（如裸换行、回车、Tab 等）
+          if (ch === '\n') out += '\\n';
+          else if (ch === '\r') out += '\\r';
+          else if (ch === '\t') out += '\\t';
+          // 其余不可见控制字符直接忽略
+        } else {
+          out += ch;
+        }
+      } else {
+        if (ch === '"') {
+          inString = true;
+        }
+        out += ch;
+      }
+    }
+    // 顺手清理对象/数组末尾多余的逗号
+    return out.replace(/,\s*([}\]])/g, '$1');
+  }
+
   function extractJsonFromText(text) {
     const trimmed = (text || '').trim();
     const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -210,7 +255,13 @@
     const start = candidate.indexOf('{');
     const end = candidate.lastIndexOf('}');
     if (start === -1 || end === -1) throw new Error('AI 返回内容不是标准 JSON，请重试');
-    return JSON.parse(candidate.slice(start, end + 1));
+    const slice = candidate.slice(start, end + 1);
+    try {
+      return JSON.parse(slice);
+    } catch {
+      const repaired = repairJsonString(slice);
+      return JSON.parse(repaired);
+    }
   }
 
   async function callGemini({ mode, proxyUrl, password, apiKey, model, imageData, extraText }) {
@@ -261,19 +312,28 @@
     }
 
     const primary = model || 'gemini-3.6-flash';
-    let res = await doRequest(primary);
-    // 如果高精度模型偶发 503 拥堵或 404，自动降级到 gemini-3.5-flash-lite 保证可用
-    if (!res.ok && (res.status === 503 || res.status === 404) && primary !== 'gemini-3.5-flash-lite') {
-      res = await doRequest('gemini-3.5-flash-lite');
-    }
-    if (!res.ok) {
-      const msg = res.data?.error?.message || res.data?.error || `请求失败（HTTP ${res.status}）`;
-      throw new Error(msg);
-    }
+    let lastErr;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      let res = await doRequest(primary);
+      // 如果高精度模型偶发 503 拥堵或 404，自动降级到 gemini-3.5-flash-lite 保证可用
+      if (!res.ok && (res.status === 503 || res.status === 404) && primary !== 'gemini-3.5-flash-lite') {
+        res = await doRequest('gemini-3.5-flash-lite');
+      }
+      if (!res.ok) {
+        const msg = res.data?.error?.message || res.data?.error || `请求失败（HTTP ${res.status}）`;
+        throw new Error(msg);
+      }
 
-    const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!text) throw new Error('AI 未返回有效内容，请检查图片是否清晰后重试');
-    return extractJsonFromText(text);
+      const text = res.data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (!text) throw new Error('AI 未返回有效内容，请检查图片是否清晰后重试');
+      try {
+        return extractJsonFromText(text);
+      } catch (e) {
+        lastErr = e;
+        // 若模型偶发输出格式损坏或被截断，静默自动重试一次
+      }
+    }
+    throw lastErr;
   }
 
   // 把本地保存的 DIY 题目合并进 window.MATH_PROBLEMS
