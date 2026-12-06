@@ -809,11 +809,27 @@
     async function handleFile(file) {
       if (!file) return;
       try {
-        setStatus('info', '正在压缩优化图片...');
+        setStatus('info', '正在读取并检测图片清晰度...');
         selectedImage = await compressImageToBase64(file);
         previewImg.src = selectedImage.previewUrl;
         previewImg.style.display = 'inline-block';
-        setStatus('', '');
+        await new Promise((res) => {
+          if (previewImg.complete && previewImg.naturalWidth) return res();
+          previewImg.onload = () => res();
+          previewImg.onerror = () => res();
+        });
+        const w = previewImg.naturalWidth || 0;
+        const h = previewImg.naturalHeight || 0;
+        selectedImage.width = w;
+        selectedImage.height = h;
+        const kb = Math.round((selectedImage.base64.length * 0.75) / 1024);
+        if (w > 0 && h > 0 && Math.max(w, h) < 400) {
+          setStatus('err', `⚠️ 这张图片太模糊了（仅 ${w}×${h} 像素 / ${kb}KB，手机相册可能只传了缩略图），AI 根本看不清字！请在选图时左下角勾选「原图」，或在微信聊天里先点开「查看原图」保存后再上传。`);
+        } else if (w > 0 && h > 0) {
+          setStatus('info', `✅ 图片清晰度正常（${w}×${h} 像素，约 ${kb}KB），可以直接生成动画`);
+        } else {
+          setStatus('', '');
+        }
       } catch (e) {
         setStatus('err', e.message);
       }
@@ -845,6 +861,10 @@
       const extraText = document.getElementById('diyExtraText').value.trim();
       if (!selectedImage && !extraText) {
         setStatus('err', '请先上传一张题目照片，或在下方粘贴题目文字！');
+        return;
+      }
+      if (selectedImage && selectedImage.width && selectedImage.height && Math.max(selectedImage.width, selectedImage.height) < 320 && extraText.length < 15) {
+        setStatus('err', `🚫 已拦截：当前图片仅为 ${selectedImage.width}×${selectedImage.height} 像素的马赛克缩略图，发给 AI 会胡乱编题！请重新选择高清原图（选图时勾选「原图」）。`);
         return;
       }
       const password = document.getElementById('diyPassword').value.trim();
