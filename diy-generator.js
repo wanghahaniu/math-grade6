@@ -177,15 +177,62 @@
     localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(cfg));
   }
 
-  function compressImageToBase64(file, maxEdge = 1280) {
+  function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('读取图片失败'));
-      reader.onload = () => {
-        const img = new Image();
-        img.onerror = () => reject(new Error('解析图片失败'));
-        img.onload = () => {
-          let { width, height } = img;
+      reader.onload = () => resolve(String(reader.result || ''));
+      reader.readAsDataURL(file);
+    });
+  }
+
+  function isBlankCanvas(ctx, w, h) {
+    try {
+      const sample = ctx.getImageData(0, 0, Math.min(w, 200), Math.min(h, 200)).data;
+      let minVal = 255, maxVal = 0;
+      for (let i = 0; i < sample.length; i += 40) {
+        const lum = (sample[i] + sample[i + 1] + sample[i + 2]) / 3;
+        if (lum < minVal) minVal = lum;
+        if (lum > maxVal) maxVal = lum;
+        if (maxVal - minVal > 8) return false;
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function compressImageToBase64(file, maxEdge = 1800) {
+    const rawDataUrl = await readFileAsDataUrl(file);
+    const mimeMatch = rawDataUrl.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,/);
+    const rawMime = mimeMatch ? mimeMatch[1] : (file.type || 'image/jpeg');
+    const rawBase64 = rawDataUrl.split(',')[1] || '';
+
+    // 1.5MB 以内的常见格式截图/照片直接原图发送：
+    // 既 100% 避免手机微信 WebView 的 Canvas 黑屏/空白 Bug，又保留多题长图的文字最高清晰度
+    const isStandardMime = /^image\/(jpeg|jpg|png|webp)$/i.test(rawMime);
+    if (isStandardMime && file.size <= 1.5 * 1024 * 1024 && rawBase64.length > 0) {
+      return {
+        mimeType: rawMime === 'image/jpg' ? 'image/jpeg' : rawMime,
+        base64: rawBase64,
+        previewUrl: rawDataUrl
+      };
+    }
+
+    // 超过 1.5MB 的超大原片再走 Canvas 压缩，并内置白底铺设 + 空白画布检测回退
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onerror = () => resolve({ mimeType: rawMime, base64: rawBase64, previewUrl: rawDataUrl });
+      img.onload = async () => {
+        try {
+          if (typeof img.decode === 'function') {
+            await img.decode().catch(() => {});
+          }
+          let width = img.naturalWidth || img.width;
+          let height = img.naturalHeight || img.height;
+          if (!width || !height) {
+            return resolve({ mimeType: rawMime, base64: rawBase64, previewUrl: rawDataUrl });
+          }
           if (width > maxEdge || height > maxEdge) {
             const scale = maxEdge / Math.max(width, height);
             width = Math.round(width * scale);
@@ -195,17 +242,25 @@
           canvas.width = width;
           canvas.height = height;
           const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, width, height);
           ctx.drawImage(img, 0, 0, width, height);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+          const b64 = dataUrl.split(',')[1] || '';
+          // 若微信 WebView 渲染出纯黑/纯白空画布或异常过小，自动回退原图
+          if (isBlankCanvas(ctx, width, height) || (file.size > 30000 && b64.length < 15000)) {
+            return resolve({ mimeType: rawMime, base64: rawBase64, previewUrl: rawDataUrl });
+          }
           resolve({
             mimeType: 'image/jpeg',
-            base64: dataUrl.split(',')[1],
+            base64: b64,
             previewUrl: dataUrl
           });
-        };
-        img.src = reader.result;
+        } catch {
+          resolve({ mimeType: rawMime, base64: rawBase64, previewUrl: rawDataUrl });
+        }
       };
-      reader.readAsDataURL(file);
+      img.src = rawDataUrl;
     });
   }
 
@@ -272,8 +327,8 @@
 
   async function callGemini({ mode, proxyUrl, password, apiKey, model, imageData, extraText }) {
     const userPrompt = extraText
-      ? `请解答并制作交互动画。补充说明/题目文字：${extraText}`
-      : '请识别图片中的小学数学难题（如果图中有多道题，优先解答画星标/圈出来的题，或最完整的那道题），并严格按要求输出分步交互动画 JSON。';
+      ? `请严格按照用户的补充要求，从图片（或文字）中精准找到对应题目并制作交互动画。严禁编造图片中不存在的题目！用户补充说明/指定题号：${extraText}`
+      : '请识别图片中的小学数学难题（如果图中有多道题，优先解答画星标/圈出来的题，或最完整的那道题；严禁编造图片里没有的题目），并严格按要求输出分步交互动画 JSON。';
 
     const parts = [{ text: SYSTEM_PROMPT + '\n\n' + userPrompt }];
     if (imageData) {
