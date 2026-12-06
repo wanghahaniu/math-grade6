@@ -1,7 +1,7 @@
 // DIY 拍照识题 → 自动生成交互动画模块（支持熟人口令中转模式 & Gemini 直连模式）
 (function () {
-  // 等 Cloudflare Worker 部署完成后，把你的 Worker 地址填在这里，熟人就只需输入密码！
-  const DEFAULT_PROXY_URL = 'https://math-diy.tantud40.workers.dev';
+  // 已绑定自定义域名，国内手机/微信免梯子直连！
+  const DEFAULT_PROXY_URL = 'https://api.kym6.com';
   const STORAGE_KEY_PROBLEMS = 'kangyi_math_diy_problems_v1';
   const STORAGE_KEY_CONFIG = 'kangyi_math_diy_config_v1';
   const STORAGE_KEY_OWNERS = 'kangyi_math_owned_tokens_v1';
@@ -163,7 +163,13 @@
 
   function loadConfig() {
     try {
-      return JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || '{}');
+      const cfg = JSON.parse(localStorage.getItem(STORAGE_KEY_CONFIG) || '{}');
+      // 自动将旧缓存中的 workers.dev 地址迁移到自定义域名，避免老设备继续走被墙域名
+      if (cfg.proxyUrl && /math-diy\.tantud40\.workers\.dev/i.test(cfg.proxyUrl)) {
+        cfg.proxyUrl = DEFAULT_PROXY_URL;
+        localStorage.setItem(STORAGE_KEY_CONFIG, JSON.stringify(cfg));
+      }
+      return cfg;
     } catch { return {}; }
   }
 
