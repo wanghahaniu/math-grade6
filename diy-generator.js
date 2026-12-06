@@ -56,7 +56,10 @@
 1. 【数学 100% 精准】必须先在草稿中逐步严格推导并验算最终答案（特别注意几何题中每个圆/扇形的“圆心到底是哪个点、半径到底是多少”、重叠区域怎么拆分），严禁跳步或凭感觉估算！
 2. 【SVG 几何 100% 精准】画几何图时，必须先建立统一像素坐标系（严格在 0..760 x 0..490 内），先精确算出每个顶点（如 A、B、C、D、O）的 (x, y) 坐标，所有线段、圆弧、扇形、阴影闭合路径必须严格共用同一套顶点坐标！阴影涂色区域必须与原题图片中的阴影位置、形状、边界 100% 一致（复杂差集阴影可用 SVG <mask> 或精确圆弧路径实现），严禁画错圆心、严禁出现错位悬空的线条！
 3. 【严禁 LaTeX 代码】严禁在任何字段（包括 formulas、talk、problemHtml、svg）里使用 LaTeX 代码！绝对不要输出 \\frac、\\times、\\div、\\pi、\\text、\\triangle、^2、S_{...} 或 $ 符号！请全部使用小学生能直接看懂的普通中文和数学符号：乘号用 ×、除号用 ÷、圆周率用 π、平方用 ²、立方用 ³、角度用 °、分数直接写 1/4 或 3/4、三角形写 △ADC、面积直接写“扇形面积”“阴影面积”。
-4. 严格输出纯 JSON。`;
+4. 【一图多题支持】
+   - 如果用户只要求讲其中某一道题（例如“只讲第5题”），必须精准核对题号，只解答那一道题，直接返回上面的单个 JSON 对象；严禁把其他题混进来或编造图中不存在的题。
+   - 如果用户明确要求“多道题一起做 / 全部生成 / 讲第1、3、5题”，请返回包装格式：{"problems": [题目1对象, 题目2对象, ...]}，其中每个元素都严格遵循上面的单题 JSON 结构（每道题独立拥有标题、原题、分步动画、第二种思路和小测题），单次最多同时生成 5 道题。
+5. 严格输出纯 JSON。`;
 
   function cleanMathText(str) {
     if (!str || typeof str !== 'string') return str || '';
@@ -313,9 +316,17 @@
     const trimmed = (text || '').trim();
     const fence = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
     const candidate = fence ? fence[1].trim() : trimmed;
-    const start = candidate.indexOf('{');
-    const end = candidate.lastIndexOf('}');
-    if (start === -1 || end === -1) throw new Error('AI 返回内容不是标准 JSON，请重试');
+    const objStart = candidate.indexOf('{');
+    const arrStart = candidate.indexOf('[');
+    let start = -1, end = -1;
+    if (arrStart !== -1 && (objStart === -1 || arrStart < objStart)) {
+      start = arrStart;
+      end = candidate.lastIndexOf(']');
+    } else if (objStart !== -1) {
+      start = objStart;
+      end = candidate.lastIndexOf('}');
+    }
+    if (start === -1 || end === -1 || end <= start) throw new Error('AI 返回内容不是标准 JSON，请重试');
     const slice = candidate.slice(start, end + 1);
     try {
       return JSON.parse(slice);
@@ -326,9 +337,12 @@
   }
 
   async function callGemini({ mode, proxyUrl, password, apiKey, model, imageData, extraText }) {
+    const wantsBatch = /全部|所有|一起|都讲|都做|多道|每道|全做|全讲|、|,|，|和第|到第|至第/.test(extraText || '');
     const userPrompt = extraText
-      ? `请严格按照用户的补充要求，从图片（或文字）中精准找到对应题目并制作交互动画。严禁编造图片中不存在的题目！用户补充说明/指定题号：${extraText}`
-      : '请识别图片中的小学数学难题（如果图中有多道题，优先解答画星标/圈出来的题，或最完整的那道题；严禁编造图片里没有的题目），并严格按要求输出分步交互动画 JSON。';
+      ? (wantsBatch
+          ? `请严格按照用户的要求，从图片（或文字）中精准识别对应的多道题目，并分别为每道题制作独立的分步交互动画！必须使用 {"problems": [题目1对象, 题目2对象, ...]} 格式返回（单次最多5道），严禁把多道题揉成一道，也严禁编造图片中不存在的题目！用户要求：${extraText}`
+          : `请严格按照用户的补充要求，从图片（或文字）中精准定位指定的那一道题并制作交互动画，直接返回单个题目 JSON 对象。务必核对题号与题干完全一致，严禁编造图片中不存在的题目！用户补充说明/指定题号：${extraText}`)
+      : '请识别图片中的小学数学难题（如果图中有多道题，优先解答画星标/圈出来的题，或最完整的那道题；严禁编造图片里没有的题目），并严格按要求输出单个题目的分步交互动画 JSON。';
 
     const parts = [{ text: SYSTEM_PROMPT + '\n\n' + userPrompt }];
     if (imageData) {
@@ -341,7 +355,8 @@
       contents: [{ role: 'user', parts }],
       generationConfig: {
         responseMimeType: 'application/json',
-        temperature: 0.1
+        temperature: 0.1,
+        ...(wantsBatch ? { maxOutputTokens: 32768 } : {})
       }
     };
 
@@ -680,7 +695,7 @@
 
             <div class="diy-field">
               <label>✏️ 补充说明或直接粘贴题目文字（选填）</label>
-              <textarea id="diyExtraText" rows="2" placeholder="例如：只讲图里的第12题；或者不传图直接贴文字也可以"></textarea>
+              <textarea id="diyExtraText" rows="2" placeholder="例如：只讲第5题；或写“全部一起生成”/“讲第1、3、5题”（一次最多5道）；也可直接贴文字"></textarea>
             </div>
 
             <div class="diy-field">
@@ -850,7 +865,7 @@
       setStatus('info', '正在让 Gemini 读题、验算并绘制分步动画，通常需要 10~20 秒，请稍等...');
 
       try {
-        const generated = await callGemini({
+        const result = await callGemini({
           mode: currentMode,
           proxyUrl,
           password,
@@ -859,40 +874,55 @@
           imageData: selectedImage,
           extraText
         });
-        generated.id = 'diy-' + Date.now();
-        generated.ownerToken = 'own-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
-        saveOwnerToken(generated.id, generated.ownerToken);
-        generated.shareMode = currentShareMode;
-        generated.author = currentShareMode === 'named' ? authorName : (currentShareMode === 'anon' ? '热心家长' : '');
-        generated.createdAt = new Date().toISOString();
-        if (selectedImage && selectedImage.previewUrl) {
-          generated.originalImage = selectedImage.previewUrl;
-        }
-
-        // 如果选择实名或匿名分享，自动同步沉淀到云端公共题库
-        if ((currentShareMode === 'named' || currentShareMode === 'anon') && proxyUrl) {
-          try {
-            setStatus('info', '动画已生成！正在同步沉淀到家长公共题库...');
-            const base = proxyUrl.replace(/\/+$/, '');
-            await fetch(base + '/shared', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                'X-Access-Password': password
-              },
-              body: JSON.stringify(generated)
-            });
-          } catch (e) {
-            console.warn('云端公共题库同步跳过:', e);
-          }
+        const rawList = Array.isArray(result)
+          ? result
+          : (Array.isArray(result?.problems) ? result.problems : [result]);
+        const generatedList = rawList.filter(item => item && Array.isArray(item.steps) && item.steps.length > 0);
+        if (generatedList.length === 0) {
+          throw new Error('AI 未返回有效的动画步骤，请重试');
         }
 
         const saved = loadSavedRawProblems();
-        saved.push(generated);
-        saveRawProblems(saved);
+        const firstNewIdx = window.MATH_PROBLEMS.length;
+        const baseTs = Date.now();
 
-        const newIdx = window.MATH_PROBLEMS.length;
-        window.MATH_PROBLEMS.push(hydrateDiyProblem(generated, newIdx + 1));
+        for (let i = 0; i < generatedList.length; i++) {
+          const generated = generatedList[i];
+          generated.id = `diy-${baseTs}-${i}`;
+          generated.ownerToken = 'own-' + Math.random().toString(36).slice(2) + (baseTs + i).toString(36);
+          saveOwnerToken(generated.id, generated.ownerToken);
+          generated.shareMode = currentShareMode;
+          generated.author = currentShareMode === 'named' ? authorName : (currentShareMode === 'anon' ? '热心家长' : '');
+          generated.createdAt = new Date(baseTs + i).toISOString();
+          if (selectedImage && selectedImage.previewUrl) {
+            generated.originalImage = selectedImage.previewUrl;
+          }
+
+          // 如果选择实名或匿名分享，自动同步沉淀到云端公共题库
+          if ((currentShareMode === 'named' || currentShareMode === 'anon') && proxyUrl) {
+            try {
+              setStatus('info', generatedList.length > 1
+                ? `已生成 ${generatedList.length} 道动画题！正在同步第 ${i + 1}/${generatedList.length} 题到公共题库...`
+                : '动画已生成！正在同步沉淀到家长公共题库...');
+              const base = proxyUrl.replace(/\/+$/, '');
+              await fetch(base + '/shared', {
+                method: 'POST',
+                headers: {
+                  'Content-Type': 'application/json',
+                  'X-Access-Password': password
+                },
+                body: JSON.stringify(generated)
+              });
+            } catch (e) {
+              console.warn('云端公共题库同步跳过:', e);
+            }
+          }
+
+          saved.push(generated);
+          window.MATH_PROBLEMS.push(hydrateDiyProblem(generated, window.MATH_PROBLEMS.length + 1));
+        }
+
+        saveRawProblems(saved);
 
         closeModal();
         // Reset inputs for next time
@@ -902,7 +932,12 @@
         document.getElementById('diyExtraText').value = '';
 
         if (typeof window.onDiyProblemsUpdated === 'function') {
-          window.onDiyProblemsUpdated(newIdx);
+          window.onDiyProblemsUpdated(firstNewIdx);
+        }
+        if (generatedList.length > 1) {
+          setTimeout(() => {
+            alert(`🎉 已一次性生成 ${generatedList.length} 道独立动画题！当前展示第 1 道，其余题目可在左侧「题库」列表依次切换学习。`);
+          }, 120);
         }
       } catch (err) {
         setStatus('err', '生成失败：' + (err.message || err));
